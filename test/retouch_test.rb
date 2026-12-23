@@ -420,6 +420,19 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "translucent outlines and arrows blend each pixel once" do
+    color = "#ff000080"
+    outline = Retouch::Operations.rect(Tessel::Image.new(5, 4), 0, 0, 5, 4, color)
+    assert_equal [[255, 0, 0, 128], [0, 0, 0, 0]], outline.bytes.unpack("C*").each_slice(4).uniq
+    [[5, 1], [1, 4], [1, 1]].each do |width, height|
+      line = Retouch::Operations.rect(Tessel::Image.new(5, 4), 0, 0, width, height, color)
+      assert_equal width * height, line.bytes.unpack("C*").each_slice(4).count([255, 0, 0, 128])
+    end
+
+    arrow = Retouch::Operations.arrow(Tessel::Image.new(20, 20), 3, 10, 15, 10, color, width: 3, head: 5)
+    assert_equal [[0, 0, 0, 0], [255, 0, 0, 128]], arrow.bytes.unpack("C*").each_slice(4).uniq
+  end
+
   test "optional integrations fail with actionable errors" do
     begin
       require "flipbook"

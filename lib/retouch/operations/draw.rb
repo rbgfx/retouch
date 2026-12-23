@@ -49,9 +49,9 @@ module Retouch
         output.fill_rect(x, y, width, height, color, blend: :alpha)
       else
         output.fill_rect(x, y, width, 1, color, blend: :alpha)
-        output.fill_rect(x, y + height - 1, width, 1, color, blend: :alpha)
-        output.fill_rect(x, y, 1, height, color, blend: :alpha)
-        output.fill_rect(x + width - 1, y, 1, height, color, blend: :alpha)
+        output.fill_rect(x, y + height - 1, width, 1, color, blend: :alpha) if height > 1
+        output.fill_rect(x, y + 1, 1, height - 2, color, blend: :alpha)
+        output.fill_rect(x + width - 1, y + 1, 1, height - 2, color, blend: :alpha) if width > 1
       end
       output
     end
@@ -64,14 +64,17 @@ module Retouch
       raise ArgumentError, "arrow head length must be non-negative and finite" unless head.finite? && head >= 0
 
       output = image.dup
-      draw_line(output, x1, y1, x2, y2, color, width)
+      # Strokes overlap, so a translucent arrow is drawn apart and blended once.
+      canvas = Tessel::Color.pack(color).getbyte(3) == 255 ? output : Tessel::Image.new(image.width, image.height)
+      draw_line(canvas, x1, y1, x2, y2, color, width)
       distance = Math.hypot(x2 - x1, y2 - y1)
       if head.positive? && distance.positive?
         angle = Math.atan2(y2 - y1, x2 - x1)
         [angle + (0.65 * Math::PI), angle - (0.65 * Math::PI)].each do |side|
-          draw_line(output, x2, y2, (x2 + (Math.cos(side) * head)).round, (y2 + (Math.sin(side) * head)).round, color, width)
+          draw_line(canvas, x2, y2, (x2 + (Math.cos(side) * head)).round, (y2 + (Math.sin(side) * head)).round, color, width)
         end
       end
+      output.blit(canvas, 0, 0) unless canvas.equal?(output)
       output
     end
 
@@ -141,7 +144,7 @@ module Retouch
       sy = y1 < y2 ? 1 : -1
       error = dx + dy
       loop do
-        image.fill_rect(x1 - (width / 2), y1 - (width / 2), width, width, color, blend: :alpha)
+        image.fill_rect(x1 - (width / 2), y1 - (width / 2), width, width, color)
         break if x1 == x2 && y1 == y2
 
         doubled = 2 * error

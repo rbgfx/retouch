@@ -5,6 +5,7 @@ All notable changes to Retouch are recorded here.
 ## [Unreleased]
 
 - Speed up resizing, blurring, rotation, `flop`, `trim`, and color operations without changing their output.
+- Blend each pixel of translucent rectangle outlines and arrows once instead of darkening overlaps.
 
 ## [0.3.2] - 2026-09-26
 
