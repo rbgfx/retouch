@@ -75,7 +75,7 @@ module Retouch
       raise ArgumentError, "an image is wider than max_width" if images.any? { |image| image.width > max_width }
 
       bound_height = images.sum(&:height) + (gap * images.length)
-      free = [{ x: 0, y: 0, width: max_width, height: bound_height }]
+      free = [{ x: 0, y: 0, width: max_width + gap, height: bound_height }]
       placements = Array.new(images.length)
       images.each_with_index.sort_by { |image, index| [-image.width * image.height, -[image.width, image.height].max, index] }.each do |image, index|
         packed_width = image.width + gap

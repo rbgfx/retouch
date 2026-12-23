@@ -471,6 +471,13 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "spritesheets do not need room for a gap after the last column" do
+    images = [Tessel::Image.new(8, 2, fill: "#ff0000"), Tessel::Image.new(3, 1, fill: "#00ff00"), Tessel::Image.new(3, 1, fill: "#0000ff")]
+    sheet, cells = Retouch::Operations.spritesheet(images, max_width: 8, gap: 2)
+    assert_equal [8, 5], [sheet.width, sheet.height]
+    assert_equal([[0, 0], [0, 4], [5, 4]], cells.map { |cell| [cell[:x], cell[:y]] })
+  end
+
   test "optional integrations fail with actionable errors" do
     begin
       require "flipbook"

@@ -9,6 +9,7 @@ All notable changes to Retouch are recorded here.
 - Process existing input files whose names contain `[`, `{`, `*`, or `?` instead of skipping them.
 - Stop writing the detected input format into the text metadata of saved PNG files.
 - Report an unsupported format instead of failing with `NoMethodError` for empty input files.
+- Pack spritesheet images that fill `max_width` when a gap is set.
 
 ## [0.3.2] - 2026-09-26
 
