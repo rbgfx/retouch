@@ -49,6 +49,15 @@ image.save("annotated.png")
 
 `brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.
 
+`blur` and `pixelate` accept `region:` to change only part of a screenshot. Blurred or pixelated text can sometimes be recovered, so cover real secrets with a filled `rect`:
+
+```ruby
+Retouch.open("screen.png")
+  .pixelate(12, region: "240x60+40+120")
+  .rect(40, 200, 240, 24, "#000000", fill: true)
+  .save("shared.png")
+```
+
 GIF frames can be read as composited Tessel images:
 
 ```ruby
@@ -64,6 +73,7 @@ Drawing and composite methods accept hex colors, including alpha (`#rrggbbaa`). 
 retouch screen.png resize 640x --filter lanczos3 -o small.png
 retouch screen.png grayscale contrast 1.1 -o adjusted.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
+retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
 retouch base.png overlay logo.png --gravity south-east --opacity 0.8 -o marked.png
 retouch a.png b.png c.png montage --cols 3 --gap 8 -o sheet.png
 retouch a.png b.png append --direction horizontal -o row.png

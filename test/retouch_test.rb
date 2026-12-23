@@ -478,6 +478,32 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal([[0, 0], [0, 4], [5, 4]], cells.map { |cell| [cell[:x], cell[:y]] })
   end
 
+  test "blur and pixelate can be limited to a region" do
+    image = Tessel::Image.new(8, 6)
+    48.times { |i| image[i % 8, i / 8] = [i * 5, 255 - (i * 5), i.odd? ? 255 : 0, 255] }
+    [[:pixelate, 3], [:blur, 1]].each do |operation, amount|
+      result = Retouch::Operations.public_send(operation, image, amount, region: "4x3+2+1")
+      expected = image.dup.blit(Retouch::Operations.public_send(operation, image.crop(2, 1, 4, 3), amount), 2, 1, blend: :copy)
+      assert_equal expected.bytes, result.bytes
+      assert_not_equal image.bytes, result.bytes
+
+      clipped = Retouch::Operations.public_send(operation, image, amount, region: "50%x50%-2-1")
+      corner = Retouch::Operations.public_send(operation, image.crop(0, 0, 2, 2), amount)
+      assert_equal image.dup.blit(corner, 0, 0, blend: :copy).bytes, clipped.bytes
+      assert_equal image.bytes, Retouch::Operations.public_send(operation, image, amount, region: "4x3+90+0").bytes
+    end
+    assert_raise(ArgumentError) { Retouch::Operations.blur(image, 1, region: "4x") }
+    assert_raise(ArgumentError) { Retouch::Operations.pixelate(image, 0, region: "4x3+90+0") }
+
+    Dir.mktmpdir do |dir|
+      input = File.join(dir, "input.png")
+      output = File.join(dir, "output.png")
+      image.write(input)
+      assert_equal 0, Retouch::CLI.run([input, "pixelate", "3", "--region", "4x3+2+1", "-o", output], out: StringIO.new, err: StringIO.new)
+      assert_equal Retouch::Operations.pixelate(image, 3, region: "4x3+2+1").bytes, Tessel.read(output).bytes
+    end
+  end
+
   test "optional integrations fail with actionable errors" do
     begin
       require "flipbook"

@@ -4,7 +4,9 @@ module Retouch
   module Operations
     module_function
 
-    def blur(image, sigma)
+    def blur(image, sigma, region: nil)
+      return in_region(image, region) { |part| blur(part, sigma) } if region
+
       Kernels::Convolve.gaussian(image, sigma)
     end
 
@@ -31,7 +33,9 @@ module Retouch
       Tessel::Image.from_rgba(image.width, image.height, output, metadata: image.metadata)
     end
 
-    def pixelate(image, size)
+    def pixelate(image, size, region: nil)
+      return in_region(image, region) { |part| pixelate(part, size) } if region
+
       size = Integer(size)
       raise ArgumentError, "pixel size must be positive" unless size.positive?
       return image.dup if image.width.zero? || image.height.zero?
@@ -60,5 +64,14 @@ module Retouch
       end
       output
     end
+
+    def in_region(image, region)
+      geometry = region.is_a?(Geometry) ? region : Geometry.parse(region)
+      width, height = geometry.crop_size(image.width, image.height)
+      left, right = [geometry.offset_x, geometry.offset_x + width].map { |x| x.clamp(0, image.width) }
+      top, bottom = [geometry.offset_y, geometry.offset_y + height].map { |y| y.clamp(0, image.height) }
+      image.dup.blit(yield(image.crop(left, top, right - left, bottom - top)), left, top, blend: :copy)
+    end
+    private_class_method :in_region
   end
 end

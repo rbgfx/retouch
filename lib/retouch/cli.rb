@@ -28,9 +28,9 @@ module Retouch
       "tint" => "COLOR [--amount 0..1]",
       "opacity" => "0..1",
       "quantize" => "[--colors 2..256] [--dither none|ordered|floyd-steinberg]",
-      "blur" => "SIGMA",
+      "blur" => "SIGMA [--region WIDTHxHEIGHT+X+Y]",
       "sharpen" => "SIGMA [--amount FACTOR]",
-      "pixelate" => "BLOCK_SIZE",
+      "pixelate" => "BLOCK_SIZE [--region WIDTHxHEIGHT+X+Y]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
       "text" => "TEXT [--at POSITION] [--size PIXELS] [--font FILE] [--background COLOR]",
@@ -137,8 +137,9 @@ module Retouch
                         when "brightness", "contrast", "gamma", "saturate", "opacity" then [[Float(required(tokens, name))], {}]
                         when "tint" then [[required(tokens, "color")], read_options(tokens, amount: :float)]
                         when "quantize" then [[], read_options(tokens, colors: :integer, dither: :symbol)]
-                        when "blur", "sharpen" then [[Float(required(tokens, name))], read_options(tokens, amount: :float)]
-                        when "pixelate" then [[Integer(required(tokens, name))], {}]
+                        when "blur" then [[Float(required(tokens, name))], read_options(tokens, region: :string)]
+                        when "sharpen" then [[Float(required(tokens, name))], read_options(tokens, amount: :float)]
+                        when "pixelate" then [[Integer(required(tokens, name))], read_options(tokens, region: :string)]
                         when "overlay", "watermark"
                           [[ImageIO.read(required(tokens, "overlay image"))], read_options(tokens, x: :integer, y: :integer, gravity: :symbol, opacity: :float, mode: :symbol)]
                         when "text"

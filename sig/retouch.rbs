@@ -31,9 +31,9 @@ module Retouch
     def self.tint: (untyped image, String color, ?amount: Numeric) -> untyped
     def self.opacity: (untyped image, Numeric amount) -> untyped
     def self.quantize: (untyped image, ?colors: Integer, ?dither: Symbol, ?palette: Array[Array[Integer]]?) -> untyped
-    def self.blur: (untyped image, Numeric sigma) -> untyped
+    def self.blur: (untyped image, Numeric sigma, ?region: (String | Geometry)?) -> untyped
     def self.sharpen: (untyped image, Numeric sigma, ?amount: Numeric) -> untyped
-    def self.pixelate: (untyped image, Integer size) -> untyped
+    def self.pixelate: (untyped image, Integer size, ?region: (String | Geometry)?) -> untyped
     def self.overlay: (untyped image, untyped source, ?x: Integer?, ?y: Integer?, ?gravity: Symbol | String, ?opacity: Numeric, ?mode: Symbol) -> untyped
     def self.watermark: (untyped image, untyped source, **untyped options) -> untyped
     def self.text: (untyped image, String text, **untyped options) -> untyped
@@ -70,9 +70,9 @@ module Retouch
     def tint: (String color, **untyped options) -> Pipeline
     def opacity: (Numeric amount) -> Pipeline
     def quantize: (**untyped options) -> Pipeline
-    def blur: (Numeric sigma) -> Pipeline
+    def blur: (Numeric sigma, **untyped options) -> Pipeline
     def sharpen: (Numeric sigma, **untyped options) -> Pipeline
-    def pixelate: (Integer size) -> Pipeline
+    def pixelate: (Integer size, **untyped options) -> Pipeline
     def overlay: (String | untyped source, **untyped options) -> Pipeline
     def watermark: (String | untyped source, **untyped options) -> Pipeline
     def text: (String text, **untyped options) -> Pipeline

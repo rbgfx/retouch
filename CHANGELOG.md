@@ -10,6 +10,7 @@ All notable changes to Retouch are recorded here.
 - Stop writing the detected input format into the text metadata of saved PNG files.
 - Report an unsupported format instead of failing with `NoMethodError` for empty input files.
 - Pack spritesheet images that fill `max_width` when a gap is set.
+- Add `region:` and `--region` to `blur` and `pixelate`.
 
 ## [0.3.2] - 2026-09-26
 
