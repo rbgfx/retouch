@@ -262,6 +262,10 @@ class RetouchTest < Test::Unit::TestCase
     %i[normal multiply screen overlay darken lighten add].each do |mode|
       assert_instance_of Tessel::Image, Retouch::Operations.overlay(background, source, mode:)
     end
+    base = Tessel::Image.from_rgba(3, 1, [100, 100, 100, 255, 100, 100, 100, 51, 9, 9, 9, 0].pack("C*"))
+    veil = Tessel::Image.new(3, 1, fill: [200, 0, 255, 51])
+    assert_equal [120, 80, 131, 255, 156, 44, 186, 92, 200, 0, 255, 51], Retouch::Operations.overlay(base, veil).bytes.bytes
+    assert_equal [96, 80, 100, 255], Retouch::Operations.overlay(base, veil, mode: :multiply)[0, 0]
     transparent_background = Tessel::Image.new(2, 2)
     anchored = Retouch::Operations.overlay(transparent_background, source, gravity: :south_east)
     assert_equal [255, 0, 0, 128], anchored[1, 1]
@@ -292,6 +296,12 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal([[0, 0], [0, 2]], cells.map { |cell| [cell[:x], cell[:y]] })
     assert_equal [2, 4], [sheet.width, sheet.height]
     atlas_images = [Tessel::Image.new(2, 2, fill: "#111111"), Tessel::Image.new(1, 1, fill: "#222222"), Tessel::Image.new(2, 1, fill: "#333333")]
+    before = Tessel::Image.from_rgba(3, 1, [10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255].pack("C*"))
+    after = Tessel::Image.from_rgba(3, 1, [10, 10, 10, 255, 10, 13, 10, 255, 10, 10, 10, 250].pack("C*"))
+    difference = Retouch::Operations.diff(before, after, threshold: 3, color: "#ff0000")
+    assert_equal [0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 255], difference[:image].bytes.bytes
+    assert_equal 1, difference[:pixels]
+    assert_equal 2, Retouch::Operations.diff(before, after)[:pixels]
     atlas, atlas_cells = Retouch::Operations.spritesheet(atlas_images, max_width: 3)
     assert_equal [3, 3], [atlas.width, atlas.height]
     atlas_cells.combination(2) do |left, right|

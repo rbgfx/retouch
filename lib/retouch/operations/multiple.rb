@@ -113,20 +113,19 @@ module Retouch
       threshold = Float(threshold)
       raise ArgumentError, "threshold must be between 0 and 255" unless threshold.finite? && threshold.between?(0, 255)
 
-      marker = Tessel::Color.pack(color).bytes
-      output = Tessel::Image.new(expected.width, expected.height)
+      marker = Tessel::Color.pack(color).unpack1("N")
       different = 0
-      expected.height.times do |y|
-        expected.width.times do |x|
-          left = expected[x, y]
-          right = actual[x, y]
-          if left.zip(right).map { |a, b| (a - b).abs }.max > threshold
-            output[x, y] = marker
-            different += 1
-          end
+      rows = pixel_rows(expected).zip(pixel_rows(actual)).map do |left_row, right_row|
+        next Array.new(expected.width, 0) if left_row == right_row
+
+        left_row.zip(right_row).map do |left, right|
+          next 0 unless left != right && [24, 16, 8, 0].any? { |shift| (((left >> shift) & 255) - ((right >> shift) & 255)).abs > threshold }
+
+          different += 1
+          marker
         end
       end
-      { image: output, pixels: different, total: expected.width * expected.height,
+      { image: from_pixel_rows(rows, expected.width, expected.height, {}), pixels: different, total: expected.width * expected.height,
         rate: expected.width.zero? || expected.height.zero? ? 0.0 : different.to_f / (expected.width * expected.height) }
     end
 

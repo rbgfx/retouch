@@ -16,21 +16,24 @@ module Retouch
       offset_x, offset_y = Gravity.offset(image.width, image.height, source.width, source.height, gravity)
       offset_x = Integer(x) unless x.nil?
       offset_y = Integer(y) unless y.nil?
-      output = image.dup
-      source.height.times do |source_y|
-        source.width.times do |source_x|
-          target_x = source_x + offset_x
-          target_y = source_y + offset_y
-          next unless target_x.between?(0, image.width - 1) && target_y.between?(0, image.height - 1)
+      first = [offset_x, 0].max
+      last = [offset_x + source.width, image.width].min
+      return image.dup if first >= last
 
-          source_pixel = source[source_x, source_y]
-          source_pixel[3] = (source_pixel[3] * opacity).round
-          next if source_pixel[3].zero?
+      rows = pixel_rows(image)
+      alphas = Array.new(256) { |alpha| (alpha * opacity).round }
+      channels = channel_blends(mode)
+      pixel_rows(source).each_with_index do |source_row, source_y|
+        next unless (source_y + offset_y).between?(0, image.height - 1)
 
-          output[target_x, target_y] = blend_pixel(output[target_x, target_y], source_pixel, mode)
+        row = rows[source_y + offset_y]
+        (first...last).each do |x|
+          source_pixel = source_row[x - offset_x]
+          alpha = alphas[source_pixel & 255]
+          row[x] = blend_pixel(row[x], (source_pixel & 0xffffff00) | alpha, channels) if alpha.positive?
         end
       end
-      output
+      from_pixel_rows(rows, image.width, image.height, image.metadata)
     end
 
     def watermark(image, source, **options)
@@ -112,30 +115,51 @@ module Retouch
       output
     end
 
-    def blend_pixel(destination, source, mode)
-      source_alpha = source[3] / 255.0
-      destination_alpha = destination[3] / 255.0
-      output_alpha = source_alpha + (destination_alpha * (1 - source_alpha))
-      return [0, 0, 0, 0] if output_alpha.zero?
+    # Pixels are 0xRRGGBBAA integers.
+    def blend_pixel(destination, source, channels)
+      return source if destination.nobits?(255)
 
-      rgb = 3.times.map do |channel|
-        source_color = source[channel] / 255.0
-        destination_color = destination[channel] / 255.0
-        blended = case mode
-                  when :normal then source_color
-                  when :multiply then source_color * destination_color
-                  when :screen then 1 - ((1 - source_color) * (1 - destination_color))
-                  when :overlay then destination_color <= 0.5 ? 2 * source_color * destination_color : 1 - (2 * (1 - source_color) * (1 - destination_color))
-                  when :darken then [source_color, destination_color].min
-                  when :lighten then [source_color, destination_color].max
-                  when :add then [source_color + destination_color, 1].min
-                  end
-        premultiplied = ((1 - source_alpha) * destination_alpha * destination_color) + ((1 - destination_alpha) * source_alpha * source_color) + (source_alpha * destination_alpha * blended)
-        (premultiplied / output_alpha * 255).round.clamp(0, 255)
-      end
-      [*rgb, (output_alpha * 255).round.clamp(0, 255)]
+      alphas = ((destination & 255) << 24) | ((source & 255) << 16)
+      red = channels[alphas | ((destination >> 24) << 8) | (source >> 24)]
+      green = channels[alphas | ((destination >> 8) & 0xff00) | ((source >> 16) & 255)]
+      blue = channels[alphas | (destination & 0xff00) | ((source >> 8) & 255)]
+      (red << 24) | (green << 16) | (blue << 8) | blend_alpha(destination & 255, source & 255)
     end
     private_class_method :blend_pixel
+
+    def blend_alpha(destination, source)
+      return 255 if destination == 255
+
+      source_alpha = source / 255.0
+      ((source_alpha + ((destination / 255.0) * (1 - source_alpha))) * 255).round.clamp(0, 255)
+    end
+    private_class_method :blend_alpha
+
+    # Maps 0xDDSSddss (both alphas, then both channel values) to the blended channel.
+    def channel_blends(mode)
+      Hash.new do |cache, key|
+        cache.clear if cache.size >= 1 << 18
+        destination_alpha, source_alpha, destination_color, source_color = [24, 16, 8, 0].map { |shift| ((key >> shift) & 255) / 255.0 }
+        output_alpha = source_alpha + (destination_alpha * (1 - source_alpha))
+        blended = blend_channel(destination_color, source_color, mode)
+        premultiplied = ((1 - source_alpha) * destination_alpha * destination_color) + ((1 - destination_alpha) * source_alpha * source_color) + (source_alpha * destination_alpha * blended)
+        cache[key] = (premultiplied / output_alpha * 255).round.clamp(0, 255)
+      end
+    end
+    private_class_method :channel_blends
+
+    def blend_channel(destination, source, mode)
+      case mode
+      when :normal then source
+      when :multiply then source * destination
+      when :screen then 1 - ((1 - source) * (1 - destination))
+      when :overlay then destination <= 0.5 ? 2 * source * destination : 1 - (2 * (1 - source) * (1 - destination))
+      when :darken then [source, destination].min
+      when :lighten then [source, destination].max
+      when :add then [source + destination, 1].min
+      end
+    end
+    private_class_method :blend_channel
 
     def draw_line(image, x1, y1, x2, y2, color, width)
       dx = (x2 - x1).abs

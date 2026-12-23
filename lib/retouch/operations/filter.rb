@@ -41,19 +41,19 @@ module Retouch
       return image.dup if image.width.zero? || image.height.zero?
 
       output = image.dup
+      rows = pixel_rows(image)
       (0...image.height).step(size) do |y|
         height = [size, image.height - y].min
         (0...image.width).step(size) do |x|
           width = [size, image.width - x].min
           alpha_sum = red = green = blue = 0.0
-          (y...(y + height)).each do |py|
-            (x...(x + width)).each do |px|
-              color = image[px, py]
-              alpha = color[3] / 255.0
-              red += color[0] * alpha
-              green += color[1] * alpha
-              blue += color[2] * alpha
-              alpha_sum += color[3]
+          rows[y, height].each do |row|
+            row[x, width].each do |pixel|
+              alpha = (pixel & 255) / 255.0
+              red += (pixel >> 24) * alpha
+              green += ((pixel >> 16) & 255) * alpha
+              blue += ((pixel >> 8) & 255) * alpha
+              alpha_sum += pixel & 255
             end
           end
           count = width * height
