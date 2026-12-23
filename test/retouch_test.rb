@@ -515,6 +515,38 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "rectangles draw thick outlines inside their size" do
+    image = Retouch::Operations.rect(Tessel::Image.new(9, 8), 1, 1, 7, 6, "#ff000080", line_width: 2)
+    rows = image.bytes.unpack("N*").map { |pixel| { 0 => ".", 0xff000080 => "#" }.fetch(pixel) }.each_slice(9).map(&:join)
+
+    assert_equal [".........", ".#######.", ".#######.", ".##...##.", ".##...##.", ".#######.", ".#######.", "........."], rows
+    assert_equal Retouch::Operations.rect(image, 0, 0, 4, 9, "#00ff00", fill: true).bytes, Retouch::Operations.rect(image, 0, 0, 4, 9, "#00ff00", line_width: 2).bytes
+    assert_raise(ArgumentError) { Retouch::Operations.rect(image, 0, 0, 4, 9, line_width: 0) }
+  end
+
+  test "montage and append take paths, globs, pipelines, and images" do
+    Dir.mktmpdir do |dir|
+      { "b" => [40, 20], "a" => [20, 40] }.each { |name, (width, height)| Tessel::Image.new(width, height, fill: "#ff0000").write(File.join(dir, "#{name}.png")) }
+      wide = File.join(dir, "b.png")
+      green = Tessel::Image.new(10, 10, fill: "#00ff00")
+
+      sheet = Retouch.montage(File.join(dir, "*.png"), cols: 2, tile: "10x10", gap: 1).to_image
+      assert_equal [16, 10], [sheet.width, sheet.height]
+      assert_equal [[255, 0, 0, 255], [0, 0, 0, 0]], [sheet[0, 0], sheet[6, 0]]
+
+      row = Retouch.append([wide, green, Retouch.open(wide).resize("20x")], direction: :horizontal).flop.to_image
+      assert_equal [70, 20], [row.width, row.height]
+      assert_equal [0, 255, 0, 255], row[25, 10]
+      assert_raise(Retouch::Error) { Retouch.append(File.join(dir, "*.bmp")) }
+
+      out = StringIO.new
+      output = File.join(dir, "sheet.png")
+      assert_equal 0, Retouch::CLI.run([wide, wide, "montage", "--cols", "1", "--tile", "20x", "-o", output], out:)
+      stacked = Tessel.read(output)
+      assert_equal [20, 20], [stacked.width, stacked.height]
+    end
+  end
+
   test "translucent outlines and arrows blend each pixel once" do
     color = "#ff000080"
     outline = Retouch::Operations.rect(Tessel::Image.new(5, 4), 0, 0, 5, 4, color)

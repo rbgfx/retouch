@@ -37,12 +37,12 @@ module Retouch
     def self.overlay: (untyped image, untyped source, ?x: Integer?, ?y: Integer?, ?gravity: Symbol | String, ?margin: Integer, ?opacity: Numeric, ?mode: Symbol) -> untyped
     def self.watermark: (untyped image, untyped source, **untyped options) -> untyped
     def self.text: (untyped image, String text, **untyped options) -> untyped
-    def self.rect: (untyped image, Integer x, Integer y, Integer width, Integer height, ?String color, ?fill: bool) -> untyped
+    def self.rect: (untyped image, Integer x, Integer y, Integer width, Integer height, ?String color, ?fill: bool, ?line_width: Integer) -> untyped
     def self.arrow: (untyped image, Integer x1, Integer y1, Integer x2, Integer y2, ?String color, ?width: Integer, ?head: Numeric) -> untyped
     def self.round: (untyped image, Integer radius) -> untyped
     def self.shadow: (untyped image, Numeric sigma, ?color: String, ?x: Integer, ?y: Integer?) -> untyped
     def self.append: (Array[untyped] images, ?direction: Symbol, ?gap: Integer, ?background: untyped) -> untyped
-    def self.montage: (Array[untyped] images, ?columns: Integer?, ?cols: Integer?, ?gap: Integer, ?background: untyped, ?labels: bool | Array[String]?) -> untyped
+    def self.montage: (Array[untyped] images, ?columns: Integer?, ?cols: Integer?, ?gap: Integer, ?background: untyped, ?labels: bool | Array[String]?, ?tile: (String | Geometry)?) -> untyped
     def self.spritesheet: (Array[untyped] images, ?max_width: Integer, ?gap: Integer, ?background: untyped) -> [untyped, Array[Hash[Symbol, Integer]]]
     def self.diff: (untyped expected, untyped actual, ?threshold: Numeric, ?color: String) -> Hash[Symbol, untyped]
     def self.animate: (Array[untyped] frames, String path, ?fps: Numeric?, ?delay: Numeric | Array[Numeric]?, ?loop: bool | Integer, ?colors: Integer, ?palette: Symbol | Array[Array[Integer]], ?dither: Symbol) -> String
@@ -86,6 +86,8 @@ module Retouch
 
   def self.open: (String path) -> Pipeline
   def self.from_image: (untyped image) -> Pipeline
+  def self.montage: (untyped sources, ?labels: bool | Array[String]?, **untyped options) -> Pipeline
+  def self.append: (untyped sources, **untyped options) -> Pipeline
   def self.open_gif: (String path, ?frame: Symbol | Integer, **untyped limits) -> (Array[untyped] | Pipeline)
   def self.batch: (String | Array[String] inputs, to: String, ?jobs: Integer, ?force: bool) { (Pipeline) -> Pipeline } -> Array[String]
 

@@ -11,7 +11,7 @@ module Retouch
     module_function
 
     def offset(container_width, container_height, content_width, content_height, gravity = :center)
-      horizontal, vertical = DIRECTIONS.fetch(gravity.to_s.tr("-", "_").to_sym) { raise ArgumentError, "unknown gravity: #{gravity}" }
+      horizontal, vertical = DIRECTIONS.fetch(gravity.to_s.tr("-", "_").to_sym) { raise ArgumentError, "unknown gravity: #{gravity} (use #{DIRECTIONS.keys.join(", ")})" }
       [(container_width - content_width) * horizontal, (container_height - content_height) * vertical].map(&:round)
     end
   end

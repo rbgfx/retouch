@@ -45,7 +45,7 @@ module Retouch
       jobs = Integer(jobs)
       raise ArgumentError, "jobs must be positive" unless jobs.positive?
       if !force && (existing = outputs.find { |path| File.exist?(path) })
-        raise Error, "refusing to overwrite #{existing}; use --force"
+        raise Error, "refusing to overwrite #{existing}; use --force, or force: true in Ruby"
       end
       return outputs if dry_run
 

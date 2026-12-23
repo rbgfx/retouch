@@ -47,6 +47,17 @@ image = Retouch.open("screen.png")
 image.save("annotated.png")
 ```
 
+`retouch help text` lists the options of an operation. The Ruby methods take the same names, so `--at south-east` is `at: :south_east`. Pass `font: "path/to/font.ttf"` to `text` for real letter shapes. Without it, text uses Glyphic's small ASCII bitmap font.
+
+Point at something with a thick outline and an arrow:
+
+```ruby
+Retouch.open("screen.png")
+  .rect(40, 60, 320, 48, "#e11d48", line_width: 4)
+  .arrow(520, 220, 370, 115, "#e11d48", width: 4, head: 18)
+  .save("pointed.png")
+```
+
 `brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.
 
 `blur` and `pixelate` accept `region:` to change only part of a screenshot. Blurred or pixelated text can sometimes be recovered, so cover real secrets with a filled `rect`:
@@ -70,10 +81,17 @@ Retouch.open("window.png")
 
 `shadow(sigma)` takes the Gaussian sigma of its blur. The options are `color:` with its opacity (default `#00000080`) and the offset `x:` and `y:` in pixels. `y:` is half of sigma by default, so the light comes from above.
 
-`Retouch.batch` applies one pipeline to many files:
+`Retouch.batch` applies one pipeline to many files. Add `force: true` to replace existing files:
 
 ```ruby
 Retouch.batch("screens/*.png", to: "small/", jobs: 4) { |image| image.resize("50%").border(1, "#303846") }
+```
+
+`Retouch.montage` arranges images in a grid, and `Retouch.append` puts them in a row or column. Both take paths, globs, pipelines, and Tessel images, and return a pipeline. `tile:` resizes each image first, which turns a folder of screenshots into a contact sheet. `labels: true` writes the file names below the images:
+
+```ruby
+Retouch.montage("screens/*.png", cols: 3, tile: "320x200", gap: 12, labels: true, background: "#f1f5f9").save("contact.png")
+Retouch.append(["before.png", "after.png"], direction: :horizontal, gap: 16).save("compared.png")
 ```
 
 GIF frames can be read as composited Tessel images:
@@ -94,7 +112,9 @@ retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o c
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
 retouch base.png overlay logo.png --gravity south-east --margin 16 --opacity 0.8 -o marked.png
+retouch screen.png rect 40 60 320 48 '#e11d48' --line-width 4 -o pointed.png
 retouch a.png b.png c.png montage --cols 3 --gap 8 -o sheet.png
+retouch 'screens/*.png' montage --cols 3 --tile 320x200 --gap 12 --label -o contact.png
 retouch before.png after.png append --direction horizontal --gap 16 -o row.png
 retouch 'frames/*.png' animate --fps 24 -o preview.gif
 retouch 'frames/*.png' animate --delay 0.08 -o preview.apng

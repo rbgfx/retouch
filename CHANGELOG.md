@@ -17,6 +17,10 @@ All notable changes to Retouch are recorded here.
 - Add `margin:` and `--margin` to `overlay` and `watermark`.
 - Add `region:` and `--region` to `blur` and `pixelate`.
 - Add `round` for rounded corners and `shadow` for a soft drop shadow.
+- Add `tile:` and `--tile` to `montage` to resize each image, so that a folder of screenshots becomes a contact sheet.
+- Add `Retouch.montage` and `Retouch.append`, which take paths, globs, pipelines, and images and return a pipeline.
+- Add `line_width:` and `--line-width` to `rect` for thicker outlines.
+- List the valid positions when a gravity is unknown, and name `force: true` when a batch would overwrite a file.
 - Accept a folder as the output of one or more inputs, such as `-o small/` and `to: "small/"`.
 - Report an output format that cannot be written before a batch processes its first file.
 - Show the background, color, and dithering options in the help of `append`, `spritesheet`, `animate`, and `text`.

@@ -41,21 +41,24 @@ module Retouch
       overlay(image, source, **options)
     end
 
-    def rect(image, x, y, width, height, color = "#ffffff", fill: false)
+    def rect(image, x, y, width, height, color = "#ffffff", fill: false, line_width: 1)
       x = Integer(x)
       y = Integer(y)
       width = Integer(width)
       height = Integer(height)
+      line_width = Integer(line_width)
       raise ArgumentError, "rectangle dimensions must be positive" unless width.positive? && height.positive?
+      raise ArgumentError, "rectangle line width must be positive" unless line_width.positive?
 
       output = image.dup
-      if fill
+      if fill || 2 * line_width >= [width, height].min
         output.fill_rect(x, y, width, height, color, blend: :alpha)
       else
-        output.fill_rect(x, y, width, 1, color, blend: :alpha)
-        output.fill_rect(x, y + height - 1, width, 1, color, blend: :alpha) if height > 1
-        output.fill_rect(x, y + 1, 1, height - 2, color, blend: :alpha)
-        output.fill_rect(x + width - 1, y + 1, 1, height - 2, color, blend: :alpha) if width > 1
+        sides = height - (2 * line_width)
+        output.fill_rect(x, y, width, line_width, color, blend: :alpha)
+        output.fill_rect(x, y + height - line_width, width, line_width, color, blend: :alpha)
+        output.fill_rect(x, y + line_width, line_width, sides, color, blend: :alpha)
+        output.fill_rect(x + width - line_width, y + line_width, line_width, sides, color, blend: :alpha)
       end
       output
     end

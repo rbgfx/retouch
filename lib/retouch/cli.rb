@@ -34,11 +34,11 @@ module Retouch
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
       "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE] [--color COLOR] [--background COLOR] [--padding PIXELS]",
-      "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill]",
+      "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
       "round" => "RADIUS",
       "shadow" => "SIGMA [--color COLOR] [--x PIXELS] [--y PIXELS]",
-      "montage" => "[--cols N] [--gap PIXELS] [--background COLOR] [--label]",
+      "montage" => "[--cols N] [--tile GEOMETRY] [--gap PIXELS] [--background COLOR] [--label]",
       "append" => "[--direction vertical|horizontal] [--gap PIXELS] [--background COLOR]",
       "spritesheet" => "[--max-width PIXELS] [--gap PIXELS] [--background COLOR]",
       "animate" => "(--fps RATE | --delay SECONDS) [--no-loop] [--colors 2..256] [--dither none|ordered|floyd-steinberg]",
@@ -153,12 +153,12 @@ module Retouch
                         when "text"
                           [[required(tokens, "text")], read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :string, color: :color, background: :color, padding: :integer)]
                         when "rect"
-                          [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, fill: :flag)]
+                          [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, fill: :flag, line_width: :integer)]
                         when "arrow"
                           [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, width: :integer, head: :float)]
                         when "round" then [[Integer(required(tokens, name))], {}]
                         when "shadow" then [[Float(required(tokens, name))], read_options(tokens, color: :color, x: :integer, y: :integer)]
-                        when "montage" then [[], read_options(tokens, cols: :integer, gap: :integer, background: :color, label: :flag)]
+                        when "montage" then [[], read_options(tokens, cols: :integer, tile: :string, gap: :integer, background: :color, label: :flag)]
                         when "append" then [[], read_options(tokens, direction: :symbol, gap: :integer, background: :color)]
                         when "spritesheet" then [[], read_options(tokens, max_width: :integer, gap: :integer, background: :color)]
                         when "animate"

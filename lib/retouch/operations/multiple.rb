@@ -28,8 +28,9 @@ module Retouch
       output
     end
 
-    def montage(images, columns: nil, cols: nil, gap: 0, background: [0, 0, 0, 0], labels: nil)
+    def montage(images, columns: nil, cols: nil, gap: 0, background: [0, 0, 0, 0], labels: nil, tile: nil)
       images = validate_images(images)
+      images = images.map { |image| resize(image, tile) } if tile
       columns = Integer(columns || cols || Math.sqrt(images.length).ceil)
       gap = Integer(gap)
       raise ArgumentError, "columns must be positive" unless columns.positive?
