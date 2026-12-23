@@ -2,7 +2,8 @@
 
 module Retouch
   module Operations
-    WEIGHT_SCALE = 1 << 20
+    WEIGHT_BITS = 20
+    WEIGHT_SCALE = 1 << WEIGHT_BITS
 
     module_function
 
@@ -152,19 +153,19 @@ module Retouch
       raise ArgumentError, "unknown resize filter: #{filter}" unless %i[nearest bilinear bicubic lanczos3].include?(filter)
       return image.scale_nearest(width, height) if filter == :nearest
 
-      channels = Kernels::WeightedSum.opaque?(image) ? 3 : 4
-      horizontal = axis_weights(image.width, width, filter).map(&:transpose)
-      vertical = axis_weights(image.height, height, filter).map(&:transpose)
-      intermediate = Array.new(image.height) do |y|
-        line = image.bytes.byteslice(y * image.width * 4, image.width * 4)
-        scale_row(channels == 3 ? line.unpack("a3x" * image.width).join.bytes : premultiply(line), channels, horizontal)
-      end
-      lines = {}
-      result = vertical.map do |indices, weights|
-        lines.delete_if { |index, _| index < indices.first }
-        indices.each { |index| lines[index] ||= intermediate[index].bytes }
-        scale_column(lines.values_at(*indices), channels, weights)
-      end
+      sums = Kernels::WeightedSum
+      columns = sums.transpose(sums.rows(image))
+      across = axis_weights(image.width, width, filter).map(&:transpose)
+      down = axis_weights(image.height, height, filter).map(&:transpose)
+      result = if sums.opaque?(image)
+                 sums.opaque_rows(sums.transpose(sums.opaque_rows(columns, across, WEIGHT_BITS)), down, WEIGHT_BITS)
+               else
+                 divisor = 255 * WEIGHT_SCALE
+                 premultiplied = sums.channel_sums(columns, across) { |column| premultiply(column) }.map! do |channels|
+                   channels.map! { |sum| rounded_byte(sum, divisor) }.pack("C*")
+                 end
+                 sums.channel_sums(sums.transpose(premultiplied), down, &:bytes).map! { |channels| unpremultiply(channels) }
+               end
       Tessel::Image.from_rgba(width, height, result.join, metadata: image.metadata)
     end
 
@@ -172,15 +173,7 @@ module Retouch
       line.unpack("C*").each_slice(4).flat_map { |red, green, blue, alpha| [red * alpha, green * alpha, blue * alpha, alpha * 255] }
     end
 
-    def scale_row(line, channels, taps)
-      divisor = channels == 3 ? WEIGHT_SCALE : 255 * WEIGHT_SCALE
-      Kernels::WeightedSum.across(line, channels, taps).map! { |sum| rounded_byte(sum, divisor) }.pack("C*")
-    end
-
-    def scale_column(lines, channels, weights)
-      sums = Kernels::WeightedSum.down(lines, weights)
-      return Kernels::WeightedSum.opaque_rgba(sums.map! { |sum| rounded_byte(sum, WEIGHT_SCALE) }) if channels == 3
-
+    def unpremultiply(sums)
       sums.each_slice(4).flat_map do |red, green, blue, alpha_sum|
         alpha = rounded_byte(alpha_sum, WEIGHT_SCALE)
         next [0, 0, 0, 0] if alpha.zero?
@@ -276,6 +269,6 @@ module Retouch
       [(red * 255 / alpha).round.clamp(0, 255), (green * 255 / alpha).round.clamp(0, 255), (blue * 255 / alpha).round.clamp(0, 255), alpha]
     end
 
-    private_class_method :resample, :premultiply, :scale_row, :scale_column, :rounded_byte, :axis_weights, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter, :sample_bilinear
+    private_class_method :resample, :premultiply, :unpremultiply, :rounded_byte, :axis_weights, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter, :sample_bilinear
   end
 end

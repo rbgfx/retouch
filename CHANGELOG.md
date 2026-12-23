@@ -5,6 +5,7 @@ All notable changes to Retouch are recorded here.
 ## [Unreleased]
 
 - Speed up resizing, blurring, rotation, `flop`, `trim`, `overlay`, `watermark`, `diff`, `pixelate`, `info`, and color operations without changing their output.
+- Speed up `blur`, `sharpen`, and `resize` further, most of all without YJIT. Blurred translucent pixels now round exact halves up, so a few channels change by one level.
 - Blend each pixel of translucent rectangle outlines and arrows once instead of darkening overlaps.
 - Process existing input files whose names contain `[`, `{`, `*`, or `?` instead of skipping them.
 - Stop writing the detected input format into the text metadata of saved PNG files.

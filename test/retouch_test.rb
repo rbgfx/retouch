@@ -114,6 +114,34 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal [5, 160, 167, 78], lanczos[14, 4]
   end
 
+  test "blur weighs the neighbors of opaque and translucent pixels" do
+    blur_lines = lambda do |lines|
+      lines.map do |line|
+        line.each_index.map do |position|
+          near = (-3..3).map { |offset| [line[(position + offset).clamp(0, line.length - 1)], Math.exp(-(offset**2) / (2 * 0.8 * 0.8))] }
+          alpha = near.sum { |pixel, weight| pixel[3] * weight }
+          color = Array.new(3) { |channel| (near.sum { |pixel, weight| pixel[channel] * pixel[3] * weight } / alpha).round }
+          [*color, (alpha / near.sum(&:last)).round]
+        end
+      end
+    end
+    random = Random.new(1)
+    [[7, 5, 255..255], [6, 5, 255..255], [7, 5, 1..255]].each do |width, height, alphas|
+      rows = Array.new(height) { Array.new(width) { [random.rand(256), random.rand(256), random.rand(256), random.rand(alphas)] } }
+      image = Tessel::Image.from_rgba(width, height, rows.flatten.pack("C*"))
+      expected = blur_lines.call(blur_lines.call(rows).transpose).transpose
+      assert_equal expected.flatten, Retouch::Operations.blur(image, 0.8).bytes.bytes
+    end
+  end
+
+  test "resize filters clamp overshoot on opaque images" do
+    image = Tessel::Image.new(6, 2, fill: "#000000")
+    image.fill_rect(3, 0, 3, 2, "#ffffff")
+    { bicubic: [0, 0, 0, 0, 0, 5, 128, 250, 255, 255, 255, 255, 255], lanczos3: [0, 1, 8, 0, 0, 6, 128, 249, 255, 255, 247, 254, 255] }.each do |filter, expected|
+      assert_equal expected.flat_map { |value| [value, value, value, 255] } * 2, Retouch::Operations.resize(image, "13x2!", filter:).bytes.bytes
+    end
+  end
+
   test "shape operations preserve orientation, metadata, and padding" do
     image = sample_image
     assert_equal image[0, 0], Retouch::Operations.rotate(image, 90)[1, 0]
