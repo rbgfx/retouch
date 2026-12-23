@@ -192,6 +192,33 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "CLI names misspelled operations and unusable output formats before processing" do
+    Dir.mktmpdir do |dir|
+      input = File.join(dir, "input.png")
+      sample_image.write(input)
+      run = lambda do |*arguments|
+        out = StringIO.new
+        err = StringIO.new
+        [Retouch::CLI.run(arguments, out:, err:), out.string, err.string]
+      end
+
+      [[input, "blurr", "3"], [input, "blurr", "3", "flip"]].each do |arguments|
+        status, _out, err = run.call(*arguments, "-o", File.join(dir, "x.png"))
+        assert_equal 2, status
+        assert_include err, "unknown operation: blurr"
+      end
+      status, _out, err = run.call(input, "-o", File.join(dir, "x.png"))
+      assert_equal [2, true], [status, err.include?("missing operation")]
+
+      status, out, err = run.call(input, "flip", "--verbose", "-o", File.join(dir, "x.jpg"))
+      assert_equal [1, ""], [status, out]
+      assert_include err, ".jpg"
+
+      assert_equal [0, "#{Retouch::VERSION}\n", ""], run.call("--version")
+      assert_include run.call("resize", "--help")[1], "retouch INPUTS resize GEOMETRY"
+    end
+  end
+
   test "color operations preserve alpha and apply deterministic LUTs" do
     image = Tessel::Image.new(2, 1)
     image[0, 0] = [255, 0, 0, 128]

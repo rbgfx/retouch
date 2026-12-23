@@ -61,11 +61,14 @@ module Retouch
     end
 
     def run
-      return help if @options[:help] || @args.empty?
+      return announce(VERSION) if @options[:version]
+      return help(@args.find { |token| OPERATIONS.include?(token) }) if @options[:help] || @args.empty?
       return info_command if @args.first == "info"
       return help(@args[1]) if @args.first == "help"
 
       operation_at = @args.index { |token| OPERATIONS.include?(token) }
+      misspelled = @args[1...operation_at]&.find { |token| token.match?(/\A[a-z][a-z-]*\z/i) && !File.exist?(token) }
+      return fail_usage("unknown operation: #{misspelled}") if misspelled
       return fail_usage("missing operation") unless operation_at
 
       inputs = @args.shift(operation_at)
@@ -73,6 +76,7 @@ module Retouch
       return fail_usage("an output path with -o is required") unless @options[:output]
 
       operation = @args.first
+      ImageIO.check_output(@options[:output]) unless operation == "animate" || File.extname(@options[:output]).include?("{")
       parsed = parse_cli_operations(@args)
       return 2 unless parsed
 
@@ -97,6 +101,7 @@ module Retouch
         token = @args.shift
         case token
         when "-h", "--help" then @options[:help] = true
+        when "--version" then @options[:version] = true
         when "-o", "--output" then @options[:output] = require_value(token)
         when "--dry-run" then @options[:dry_run] = true
         when "--verbose" then @options[:verbose] = true
@@ -317,6 +322,7 @@ module Retouch
         Usage: retouch INPUT [INPUT ...] OPERATION [ARGUMENTS] -o OUTPUT
                retouch info INPUT
                retouch help OPERATION
+               retouch --version
 
         Operations: #{OPERATIONS.join(" ")}
         Global: -o PATH --force --dry-run --verbose --quiet --strip --level 0..9 --jobs N --loop --no-loop

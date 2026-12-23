@@ -25,21 +25,26 @@ module Retouch
     def write(image, path, level: 6, strip: false)
       raise TypeError, "image must be a Tessel::Image" unless image.is_a?(Tessel::Image)
 
+      check_output(path)
       image = Tessel::Image.from_rgba(image.width, image.height, image.bytes) if strip
-      extension = File.extname(path).downcase
-      case extension
+      case File.extname(path).downcase
       when ".png"
         image.write(path, level: Integer(level), metadata: image.metadata.except("format"))
       when ".ppm", ".pnm"
         image.write(path, binary: true)
-      when ".bmp"
-        image.write(path)
       else
-        raise Error, "unsupported output format: #{extension.empty? ? "(no extension)" : extension}"
+        image.write(path)
       end
       path
     rescue ArgumentError, Tessel::Error => e
       raise Error, e.message, cause: e
+    end
+
+    def check_output(path)
+      extension = File.extname(path).downcase
+      return if %w[.png .ppm .pnm .bmp].include?(extension)
+
+      raise Error, "unsupported output format: #{extension.empty? ? "(no extension)" : extension} (use .png, .ppm, or .bmp)"
     end
 
     def with_format(image, format)
