@@ -42,7 +42,7 @@ Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `exte
 ```ruby
 image = Retouch.open("screen.png")
   .resize("800x")
-  .overlay("logo.png", gravity: :south_east, opacity: 0.8, mode: :multiply)
+  .overlay("logo.png", gravity: :south_east, margin: 16, opacity: 0.8, mode: :multiply)
   .text("Build passed", at: :north_west, size: 18, background: "#18202ddd")
 image.save("annotated.png")
 ```
@@ -65,7 +65,7 @@ frames = Retouch.open_gif("animation.gif")
 first_frame = Retouch.open_gif("animation.gif", frame: :first).to_image
 ```
 
-Drawing and composite methods accept hex colors, including alpha (`#rrggbbaa`). Blend modes are `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, and `add`. `text` and `montage` labels need Glyphic; without it, those calls explain how to install the optional gem.
+Drawing and composite methods accept hex colors, including alpha (`#rrggbbaa`). `overlay` and `watermark` place an image by `gravity:`, and `margin:` keeps it that many pixels away from the edges. `x:` and `y:` set an exact position instead. Blend modes are `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, and `add`. `text` and `montage` labels need Glyphic; without it, those calls explain how to install the optional gem.
 
 ## CLI
 
@@ -74,7 +74,7 @@ retouch screen.png resize 640x --filter lanczos3 -o small.png
 retouch screen.png grayscale contrast 1.1 -o adjusted.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
-retouch base.png overlay logo.png --gravity south-east --opacity 0.8 -o marked.png
+retouch base.png overlay logo.png --gravity south-east --margin 16 --opacity 0.8 -o marked.png
 retouch a.png b.png c.png montage --cols 3 --gap 8 -o sheet.png
 retouch a.png b.png append --direction horizontal -o row.png
 retouch 'frames/*.png' animate --fps 24 -o preview.gif

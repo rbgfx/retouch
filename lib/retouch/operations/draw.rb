@@ -6,14 +6,15 @@ module Retouch
 
     BLENDS = %i[normal multiply screen overlay darken lighten add].freeze
 
-    def overlay(image, source, x: nil, y: nil, gravity: :center, opacity: 1.0, mode: :normal)
+    def overlay(image, source, x: nil, y: nil, gravity: :center, margin: 0, opacity: 1.0, mode: :normal)
       source = ImageIO.read(source) unless source.is_a?(Tessel::Image)
       opacity = Float(opacity)
       mode = mode.to_sym
       raise ArgumentError, "opacity must be between 0 and 1" unless opacity.finite? && opacity.between?(0, 1)
       raise ArgumentError, "unknown blend mode: #{mode}" unless BLENDS.include?(mode)
 
-      offset_x, offset_y = Gravity.offset(image.width, image.height, source.width, source.height, gravity)
+      margin = Integer(margin)
+      offset_x, offset_y = Gravity.offset(image.width - (2 * margin), image.height - (2 * margin), source.width, source.height, gravity).map { |offset| offset + margin }
       offset_x = Integer(x) unless x.nil?
       offset_y = Integer(y) unless y.nil?
       first = [offset_x, 0].max

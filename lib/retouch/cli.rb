@@ -31,7 +31,7 @@ module Retouch
       "blur" => "SIGMA [--region WIDTHxHEIGHT+X+Y]",
       "sharpen" => "SIGMA [--amount FACTOR]",
       "pixelate" => "BLOCK_SIZE [--region WIDTHxHEIGHT+X+Y]",
-      "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--opacity 0..1] [--mode MODE]",
+      "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
       "text" => "TEXT [--at POSITION] [--size PIXELS] [--font FILE] [--background COLOR]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill]",
@@ -141,7 +141,7 @@ module Retouch
                         when "sharpen" then [[Float(required(tokens, name))], read_options(tokens, amount: :float)]
                         when "pixelate" then [[Integer(required(tokens, name))], read_options(tokens, region: :string)]
                         when "overlay", "watermark"
-                          [[ImageIO.read(required(tokens, "overlay image"))], read_options(tokens, x: :integer, y: :integer, gravity: :symbol, opacity: :float, mode: :symbol)]
+                          [[ImageIO.read(required(tokens, "overlay image"))], read_options(tokens, x: :integer, y: :integer, gravity: :symbol, margin: :integer, opacity: :float, mode: :symbol)]
                         when "text"
                           [[required(tokens, "text")], read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :string, color: :color, background: :color, padding: :integer)]
                         when "rect"

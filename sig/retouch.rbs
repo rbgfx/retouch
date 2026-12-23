@@ -34,7 +34,7 @@ module Retouch
     def self.blur: (untyped image, Numeric sigma, ?region: (String | Geometry)?) -> untyped
     def self.sharpen: (untyped image, Numeric sigma, ?amount: Numeric) -> untyped
     def self.pixelate: (untyped image, Integer size, ?region: (String | Geometry)?) -> untyped
-    def self.overlay: (untyped image, untyped source, ?x: Integer?, ?y: Integer?, ?gravity: Symbol | String, ?opacity: Numeric, ?mode: Symbol) -> untyped
+    def self.overlay: (untyped image, untyped source, ?x: Integer?, ?y: Integer?, ?gravity: Symbol | String, ?margin: Integer, ?opacity: Numeric, ?mode: Symbol) -> untyped
     def self.watermark: (untyped image, untyped source, **untyped options) -> untyped
     def self.text: (untyped image, String text, **untyped options) -> untyped
     def self.rect: (untyped image, Integer x, Integer y, Integer width, Integer height, ?String color, ?fill: bool) -> untyped

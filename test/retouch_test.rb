@@ -270,6 +270,11 @@ class RetouchTest < Test::Unit::TestCase
     anchored = Retouch::Operations.overlay(transparent_background, source, gravity: :south_east)
     assert_equal [255, 0, 0, 128], anchored[1, 1]
     assert_equal [0, 0, 0, 0], anchored[0, 0]
+    { north_west: [1, 1], south_east: [5, 3], south: [3, 3], center: [3, 2] }.each do |gravity, (x, y)|
+      inset = Retouch::Operations.overlay(Tessel::Image.new(7, 5), source, gravity:, margin: 1)
+      assert_equal [255, 0, 0, 128], inset[x, y], gravity
+    end
+    assert_equal [255, 0, 0, 128], Retouch::Operations.overlay(Tessel::Image.new(7, 5), source, x: 0, gravity: :south, margin: 1)[0, 3]
 
     outlined = Retouch::Operations.rect(Tessel::Image.new(5, 5), 1, 1, 3, 3, "#ffffff")
     assert_equal [255, 255, 255, 255], outlined[1, 1]
