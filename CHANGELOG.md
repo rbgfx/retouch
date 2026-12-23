@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Speed up resizing, blurring, rotation, `flop`, `trim`, and color operations without changing their output.
+
 ## [0.3.2] - 2026-09-26
 
 - Reject batch outputs that resolve to the same file through symlinks or hard links.
