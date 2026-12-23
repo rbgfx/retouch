@@ -10,6 +10,7 @@ All notable changes to Retouch are recorded here.
 - Stop writing the detected input format into the text metadata of saved PNG files.
 - Report an unsupported format instead of failing with `NoMethodError` for empty input files.
 - Pack spritesheet images that fill `max_width` when a gap is set.
+- Accept a plain width such as `640` as a geometry, as ImageMagick does.
 - Add `margin:` and `--margin` to `overlay` and `watermark`.
 - Add `region:` and `--region` to `blur` and `pixelate`.
 

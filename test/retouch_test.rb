@@ -12,6 +12,8 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal [4, 2], Retouch::Geometry.parse("2x2^").target_size(4, 2)
     assert_equal [800, 600], Retouch::Geometry.parse("x600").target_size(400, 300)
     assert_equal [200, 50], Retouch::Geometry.parse("50%x25%").target_size(400, 200)
+    assert_equal [800, 600], Retouch::Geometry.parse("800").target_size(400, 300)
+    assert_equal [400, 300], Retouch::Geometry.parse("800>").target_size(400, 300)
     geometry = Retouch::Geometry.parse("20x10-3+4")
     assert_equal [-3, 4], [geometry.offset_x, geometry.offset_y]
     assert_raise(ArgumentError) { Retouch::Geometry.parse("0x20") }

@@ -6,10 +6,10 @@ module Retouch
 
     def self.parse(value)
       text = String(value)
-      match = /\A(?:(?<width>\d+(?:\.\d+)?%?)?x(?<height>\d+(?:\.\d+)?%?)?|(?<single>\d+(?:\.\d+)?%))(?<mode>[!^>])?(?<x>[+-]\d+)?(?<y>[+-]\d+)?\z/.match(text)
+      match = /\A(?:(?<width>\d+(?:\.\d+)?%?)?x(?<height>\d+(?:\.\d+)?%?)?|(?<single>\d+(?:\.\d+)?%)|(?<bare>\d+))(?<mode>[!^>])?(?<x>[+-]\d+)?(?<y>[+-]\d+)?\z/.match(text)
       raise ArgumentError, "invalid geometry: #{text}" unless match
 
-      width = match[:width] || match[:single]
+      width = match[:width] || match[:single] || match[:bare]
       height = match[:height] || match[:single]
       raise ArgumentError, "geometry needs at least one dimension" unless width || height
 
