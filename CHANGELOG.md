@@ -17,6 +17,8 @@ All notable changes to Retouch are recorded here.
 - Add `margin:` and `--margin` to `overlay` and `watermark`.
 - Add `region:` and `--region` to `blur` and `pixelate`.
 - Add `round` for rounded corners and `shadow` for a soft drop shadow.
+- Accept a folder as the output of one or more inputs, such as `-o small/` and `to: "small/"`.
+- Report an output format that cannot be written before a batch processes its first file.
 - Show the background, color, and dithering options in the help of `append`, `spritesheet`, `animate`, and `text`.
 
 ## [0.3.2] - 2026-09-26

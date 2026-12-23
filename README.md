@@ -70,6 +70,12 @@ Retouch.open("window.png")
 
 `shadow(sigma)` takes the Gaussian sigma of its blur. The options are `color:` with its opacity (default `#00000080`) and the offset `x:` and `y:` in pixels. `y:` is half of sigma by default, so the light comes from above.
 
+`Retouch.batch` applies one pipeline to many files:
+
+```ruby
+Retouch.batch("screens/*.png", to: "small/", jobs: 4) { |image| image.resize("50%").border(1, "#303846") }
+```
+
 GIF frames can be read as composited Tessel images:
 
 ```ruby
@@ -96,10 +102,16 @@ retouch expected.png actual.png diff -o diff.png
 retouch info screen.png
 ```
 
-Quote a glob to let Retouch expand it. One-to-one processing accepts output templates and `--jobs`:
+Run the same operations on many files by naming a folder that ends in `/`. It is created when it is missing, and each output keeps the name of its input. `--jobs` works on several files at a time. Quote a glob to let Retouch expand it:
 
 ```sh
-retouch 'screens/*.png' thumbnail 320x -o 'thumbs/{name}-{index:03}.png' --jobs 4
+retouch 'screens/*.png' resize 50% border 1 '#303846' -o small/ --jobs 4
+```
+
+Use an output template to choose the names or another format:
+
+```sh
+retouch 'screens/*.png' thumbnail 320x -o 'thumbs/{name}-{index:03}.png'
 ```
 
 Templates support `{name}`, `{ext}`, `{dir}`, `{index}`, and zero-padded `{index:03}`. Duplicate output paths and accidental overwrites are rejected; use `--force` to replace existing files. Without `Process.fork`, jobs run sequentially. `spritesheet` writes a JSON sidecar with each image's coordinates and packs with a simple maximum-rectangles heuristic.

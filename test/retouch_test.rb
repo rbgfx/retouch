@@ -474,6 +474,29 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "a folder as output keeps the name of each input" do
+    Dir.mktmpdir do |dir|
+      %w[one.png two.bmp].each { |name| sample_image.write(File.join(dir, name)) }
+      folder = File.join(dir, "small")
+      err = StringIO.new
+      run = ->(*arguments) { Retouch::CLI.run(arguments, out: StringIO.new, err:) }
+      assert_equal 0, run.call(File.join(dir, "*.*"), "resize", "1x1!", "border", "1", "-o", "#{folder}/"), err.string
+      assert_equal %w[one.png two.bmp], Dir.children(folder).sort
+      assert_equal 3, Tessel.read(File.join(folder, "two.bmp")).width
+      assert_equal 1, run.call(File.join(dir, "one.png"), "flip", "-o", folder)
+      assert_include err.string, "refusing to overwrite #{File.join(folder, "one.png")}"
+
+      outputs = Retouch.batch([File.join(dir, "one.png")], to: File.join(dir, "other/"), &:flip)
+      assert_equal [File.join(dir, "other", "one.png")], outputs
+      assert_equal sample_image[0, 0], Tessel.read(outputs.first)[0, 1]
+
+      File.write(File.join(dir, "zero.gif"), "")
+      assert_equal 1, run.call(File.join(dir, "*.*"), "flip", "-o", File.join(dir, "third/"))
+      assert_include err.string, "unsupported output format: .gif"
+      assert_false File.exist?(File.join(dir, "third"))
+    end
+  end
+
   test "CLI protects the actual spritesheet manifest path from overwrites" do
     Dir.mktmpdir do |dir|
       first = File.join(dir, "one.png")

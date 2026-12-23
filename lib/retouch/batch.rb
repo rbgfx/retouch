@@ -12,6 +12,12 @@ module Retouch
       String(input).match?(/[?*{\[]/) && !File.file?(input)
     end
 
+    # A folder keeps the name of each input.
+    def self.template(output)
+      output = String(output)
+      output.end_with?("/") || File.directory?(output) ? File.join(output, "{name}.{ext}") : output
+    end
+
     def self.output_path(template, input, index)
       String(template).gsub(/\{([^}]+)\}/) do
         token = Regexp.last_match(1)
@@ -30,7 +36,9 @@ module Retouch
       raise Error, "no input files matched" if paths.empty?
       raise Error, "input file does not exist: #{paths.find { |path| !File.file?(path) }}" unless paths.all? { |path| File.file?(path) }
 
-      outputs = paths.each_with_index.map { |path, index| output_path(to, path, index) }
+      template = template(to)
+      outputs = paths.each_with_index.map { |path, index| output_path(template, path, index) }
+      outputs.each { |path| ImageIO.check_output(path) }
       resolved_outputs = outputs.map { |path| destination_key(path) }
       raise Error, "output template produces duplicate paths" unless resolved_outputs.uniq.length == outputs.length
 

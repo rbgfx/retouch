@@ -78,6 +78,7 @@ module Retouch
       return fail_usage("an output path with -o is required") unless @options[:output]
 
       operation = @args.first
+      @options[:output] = Batch.template(@options[:output]) unless MULTI_IMAGE_OPERATIONS.include?(operation)
       ImageIO.check_output(@options[:output]) unless operation == "animate" || File.extname(@options[:output]).include?("{")
       parsed = parse_cli_operations(@args)
       return 2 unless parsed
@@ -216,7 +217,7 @@ module Retouch
 
       batch = expanded.length > 1 || inputs.any? { |input| Batch.glob?(input) } || @options[:output].include?("{")
       if batch
-        return fail_usage("batch output must use a template such as {name}") if expanded.length > 1 && !@options[:output].include?("{")
+        return fail_usage("batch output must be a folder such as out/ or a template such as {name}.png") if expanded.length > 1 && !@options[:output].include?("{")
 
         outputs = Batch.run(expanded, to: @options[:output], jobs: @options[:jobs], force: @options[:force], dry_run: @options[:dry_run]) do |input, output|
           apply_operations(Retouch.open(input), operations).save(output, level: @options[:level], strip: @options[:strip])
@@ -324,6 +325,7 @@ module Retouch
         Retouch edits PNG, PPM, and BMP images with a Ruby API and CLI.
 
         Usage: retouch INPUT [INPUT ...] OPERATION [ARGUMENTS] -o OUTPUT
+               retouch 'INPUTS/*.png' OPERATION [ARGUMENTS] [OPERATION ...] -o FOLDER/
                retouch info INPUT
                retouch help OPERATION
                retouch --version
