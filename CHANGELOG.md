@@ -4,7 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
-- Speed up resizing, blurring, rotation, `flop`, `trim`, `overlay`, `watermark`, `diff`, `pixelate`, and color operations without changing their output.
+- Speed up resizing, blurring, rotation, `flop`, `trim`, `overlay`, `watermark`, `diff`, `pixelate`, `info`, and color operations without changing their output.
 - Blend each pixel of translucent rectangle outlines and arrows once instead of darkening overlaps.
 - Process existing input files whose names contain `[`, `{`, `*`, or `?` instead of skipping them.
 - Stop writing the detected input format into the text metadata of saved PNG files.

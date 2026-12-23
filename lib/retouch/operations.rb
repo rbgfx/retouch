@@ -16,14 +16,9 @@ module Retouch
     end
 
     def info(image)
-      colors = {}
-      alpha = false
-      image.bytes.bytes.each_slice(4) do |r, g, b, a|
-        colors[[r, g, b, a]] = true
-        alpha ||= a < 255
-      end
+      colors = image.bytes.unpack("N*").uniq
       { width: image.width, height: image.height, format: image.metadata.fetch("format", "RGBA"), colors: colors.length,
-        alpha: alpha, metadata: image.metadata.dup }
+        alpha: !Kernels::WeightedSum.opaque?(image), metadata: image.metadata.dup }
     end
 
     def resize(image, geometry, filter: :lanczos3, gravity: :center)
