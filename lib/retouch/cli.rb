@@ -33,15 +33,15 @@ module Retouch
       "pixelate" => "BLOCK_SIZE [--region WIDTHxHEIGHT+X+Y]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
-      "text" => "TEXT [--at POSITION] [--size PIXELS] [--font FILE] [--background COLOR]",
+      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE] [--color COLOR] [--background COLOR] [--padding PIXELS]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
       "round" => "RADIUS",
       "shadow" => "SIGMA [--color COLOR] [--x PIXELS] [--y PIXELS]",
       "montage" => "[--cols N] [--gap PIXELS] [--background COLOR] [--label]",
-      "append" => "[--direction vertical|horizontal] [--gap PIXELS]",
-      "spritesheet" => "[--max-width PIXELS] [--gap PIXELS]",
-      "animate" => "(--fps RATE | --delay SECONDS) [--no-loop]",
+      "append" => "[--direction vertical|horizontal] [--gap PIXELS] [--background COLOR]",
+      "spritesheet" => "[--max-width PIXELS] [--gap PIXELS] [--background COLOR]",
+      "animate" => "(--fps RATE | --delay SECONDS) [--no-loop] [--colors 2..256] [--dither none|ordered|floyd-steinberg]",
       "diff" => "[--threshold 0..255] [--color COLOR]"
     }.freeze
 

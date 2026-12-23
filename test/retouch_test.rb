@@ -597,6 +597,14 @@ class RetouchTest < Test::Unit::TestCase
     [0, -1, Float::NAN, 101].each { |sigma| assert_raise(ArgumentError) { Retouch::Operations.shadow(image, sigma) } }
   end
 
+  test "operation help names the options for backgrounds, colors, and dithering" do
+    help = ->(operation) { StringIO.new.tap { |out| Retouch::CLI.run([operation, "--help"], out:, err: StringIO.new) }.string }
+    assert_include help.call("append"), "--background COLOR"
+    assert_include help.call("spritesheet"), "--background COLOR"
+    assert_include help.call("animate"), "--colors 2..256"
+    %w[--x --color --padding].each { |option| assert_include help.call("text"), option }
+  end
+
   test "CLI rounds corners, adds a shadow, and flattens them onto a color" do
     Dir.mktmpdir do |dir|
       input = File.join(dir, "window.png")
