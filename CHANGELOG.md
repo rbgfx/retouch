@@ -7,6 +7,8 @@ All notable changes to Retouch are recorded here.
 - Speed up resizing, blurring, rotation, `flop`, `trim`, and color operations without changing their output.
 - Blend each pixel of translucent rectangle outlines and arrows once instead of darkening overlaps.
 - Process existing input files whose names contain `[`, `{`, `*`, or `?` instead of skipping them.
+- Stop writing the detected input format into the text metadata of saved PNG files.
+- Report an unsupported format instead of failing with `NoMethodError` for empty input files.
 
 ## [0.3.2] - 2026-09-26
 

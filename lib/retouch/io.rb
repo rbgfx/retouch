@@ -5,7 +5,7 @@ module Retouch
     module_function
 
     def read(path)
-      signature = File.binread(path, 8)
+      signature = File.binread(path, 8).to_s
       format = if signature.start_with?(Tessel::SIGNATURE)
                  "PNG"
                elsif signature.start_with?("P3", "P6")
@@ -29,7 +29,7 @@ module Retouch
       extension = File.extname(path).downcase
       case extension
       when ".png"
-        image.write(path, level: Integer(level))
+        image.write(path, level: Integer(level), metadata: image.metadata.except("format"))
       when ".ppm", ".pnm"
         image.write(path, binary: true)
       when ".bmp"

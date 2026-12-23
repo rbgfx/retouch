@@ -447,6 +447,30 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "saved files keep their metadata without the detected input format" do
+    Dir.mktmpdir do |dir|
+      source = File.join(dir, "source.bmp")
+      output = File.join(dir, "output.png")
+      sample_image.write(source)
+      pipeline = Retouch.open(source)
+      pipeline.save(output)
+      assert_empty Tessel.read(output).metadata
+      assert_equal "BMP", pipeline.info[:format]
+
+      Retouch.from_image(Tessel::Image.new(1, 1, metadata: { "Author" => "me" })).save(output)
+      assert_equal({ "Author" => "me" }, Tessel.read(output).metadata)
+    end
+  end
+
+  test "opening an empty file reports an unsupported format" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "empty.png")
+      File.binwrite(path, "")
+      error = assert_raise(Retouch::Error) { Retouch.open(path) }
+      assert_include error.message, path
+    end
+  end
+
   test "optional integrations fail with actionable errors" do
     begin
       require "flipbook"
