@@ -15,6 +15,7 @@ All notable changes to Retouch are recorded here.
 - Accept a plain width such as `640` as a geometry, as ImageMagick does.
 - Add `margin:` and `--margin` to `overlay` and `watermark`.
 - Add `region:` and `--region` to `blur` and `pixelate`.
+- Add `round` for rounded corners and `shadow` for a soft drop shadow.
 
 ## [0.3.2] - 2026-09-26
 

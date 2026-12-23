@@ -548,6 +548,70 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "round clears the corners and keeps the edges" do
+    color = [10, 20, 30, 200]
+    image = Tessel::Image.new(21, 15, fill: color, metadata: { "Title" => "window" })
+    rounded = Retouch.from_image(image).round(5).to_image
+
+    [[0, 0], [20, 0], [0, 14], [20, 14]].each { |x, y| assert_equal [0, 0, 0, 0], rounded[x, y] }
+    [[5, 0], [15, 14], [0, 5], [20, 9], [10, 7], [3, 3]].each { |x, y| assert_equal color, rounded[x, y] }
+    assert_equal rounded.bytes, Retouch.from_image(rounded).flop.flip.to_image.bytes
+    assert_equal({ "Title" => "window" }, rounded.metadata)
+    soft = rounded.bytes.unpack("C*").each_slice(4).select { |pixel| pixel[3].between?(1, 199) }
+    assert_equal [[10, 20, 30]], soft.map { |pixel| pixel.first(3) }.uniq
+
+    circle = Retouch::Operations.round(Tessel::Image.new(41, 41, fill: "#ffffff"), 500)
+    coverage = circle.bytes.unpack("x3C" * (41 * 41)).sum / 255.0
+    assert_in_delta Math::PI * 20.5 * 20.5, coverage, 5
+    assert_equal [255, 255, 255, 255], circle[20, 0]
+    assert_raise(ArgumentError) { Retouch::Operations.round(image, 0) }
+  end
+
+  test "shadow puts a blurred, tinted copy of the shape behind the image" do
+    image = Tessel::Image.new(12, 9, fill: "#ffffff", metadata: { "Title" => "window" })
+    image.fill_rect(4, 0, 3, 5, [0, 0, 0, 0])
+    image[2, 7] = [255, 255, 255, 90]
+    black = Tessel::Image.from_rgba(12, 9, image.bytes.unpack("x3C" * 108).flat_map { |alpha| [0, 0, 0, alpha] }.pack("C*"))
+    blurred = Retouch.from_image(black).pad(6).blur(2).to_image
+
+    result = Retouch.from_image(image).shadow(2, color: "#ff0000", x: 40, y: 0).to_image
+    assert_equal [40 + 12 + 6, 9 + 12], [result.width, result.height]
+    assert_equal image.bytes, result.crop(0, 6, 12, 9).bytes
+    assert_equal({ "Title" => "window" }, result.metadata)
+    shadow = result.crop(34, 0, 24, 21)
+    shadow.bytes.unpack("x3C" * (24 * 21)).zip(blurred.bytes.unpack("x3C" * (24 * 21))) { |actual, expected| assert_in_delta expected, actual, 1 }
+    assert_equal [255, 0, 0], shadow[12, 10].first(3)
+  end
+
+  test "shadow falls half of sigma below the image unless it is placed" do
+    image = Tessel::Image.new(10, 10, fill: "#ffffff")
+    default = Retouch.from_image(image).shadow(4).to_image
+    assert_equal [34, 34], [default.width, default.height]
+    assert_equal image.bytes, default.crop(12, 10, 10, 10).bytes
+    assert_operator default[17, 21][3], :>, default[17, 8][3]
+    assert_equal default.bytes, Retouch.from_image(image).shadow(4, x: 0, y: 2, color: "#00000080").to_image.bytes
+
+    above = Retouch.from_image(image).shadow(1, x: -5, y: -20).to_image
+    assert_equal [18, 33], [above.width, above.height]
+    assert_equal image.bytes, above.crop(8, 23, 10, 10).bytes
+    [0, -1, Float::NAN, 101].each { |sigma| assert_raise(ArgumentError) { Retouch::Operations.shadow(image, sigma) } }
+  end
+
+  test "CLI rounds corners, adds a shadow, and flattens them onto a color" do
+    Dir.mktmpdir do |dir|
+      input = File.join(dir, "window.png")
+      output = File.join(dir, "framed.png")
+      Tessel::Image.new(40, 30, fill: "#ffffff").write(input)
+      err = StringIO.new
+      assert_equal 0, Retouch::CLI.run([input, "round", "6", "shadow", "2", "--y", "-3", "--color", "#00000060", "pad", "4", "--color", "#336699", "-o", output], out: StringIO.new, err:), err.string
+      framed = Tessel.read(output)
+      assert_equal [40 + 12 + 8, 30 + 12 + 8], [framed.width, framed.height]
+      assert_equal [0x33, 0x66, 0x99, 255], framed[0, 0]
+      assert_equal [[255] * 4], framed.crop(20, 13, 20, 30).bytes.unpack("C*").each_slice(4).to_a.uniq
+      assert_equal [255], framed.bytes.unpack("x3C" * (framed.width * framed.height)).uniq
+    end
+  end
+
   test "optional integrations fail with actionable errors" do
     begin
       require "flipbook"

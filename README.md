@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `saturate`, `tint`, `opacity`, `quantize`, `blur`, `sharpen`, `pixelate`, `overlay`, `watermark`, `text`, `rect`, and `arrow`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `saturate`, `tint`, `opacity`, `quantize`, `blur`, `sharpen`, `pixelate`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -58,6 +58,18 @@ Retouch.open("screen.png")
   .save("shared.png")
 ```
 
+`round` cuts the corners of a screenshot, and `shadow` puts a soft shadow behind it. The canvas grows to hold the shadow and stays transparent. Add `pad` with a color to place the result on a background:
+
+```ruby
+Retouch.open("window.png")
+  .round(12)
+  .shadow(16)
+  .pad(24, color: "#cbd5e1")
+  .save("framed.png")
+```
+
+`shadow(sigma)` takes the Gaussian sigma of its blur. The options are `color:` with its opacity (default `#00000080`) and the offset `x:` and `y:` in pixels. `y:` is half of sigma by default, so the light comes from above.
+
 GIF frames can be read as composited Tessel images:
 
 ```ruby
@@ -74,9 +86,10 @@ retouch screen.png resize 640x --filter lanczos3 -o small.png
 retouch screen.png grayscale contrast 1.1 -o adjusted.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
+retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
 retouch base.png overlay logo.png --gravity south-east --margin 16 --opacity 0.8 -o marked.png
 retouch a.png b.png c.png montage --cols 3 --gap 8 -o sheet.png
-retouch a.png b.png append --direction horizontal -o row.png
+retouch before.png after.png append --direction horizontal --gap 16 -o row.png
 retouch 'frames/*.png' animate --fps 24 -o preview.gif
 retouch 'frames/*.png' animate --delay 0.08 -o preview.apng
 retouch expected.png actual.png diff -o diff.png

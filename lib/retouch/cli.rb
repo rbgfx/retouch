@@ -8,7 +8,7 @@ module Retouch
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
       grayscale invert brightness contrast gamma saturate tint opacity quantize
-      blur sharpen pixelate overlay watermark text rect arrow
+      blur sharpen pixelate overlay watermark text rect arrow round shadow
       montage append spritesheet animate diff
     ].freeze
     MULTI_IMAGE_OPERATIONS = %w[montage append spritesheet animate diff].freeze
@@ -36,6 +36,8 @@ module Retouch
       "text" => "TEXT [--at POSITION] [--size PIXELS] [--font FILE] [--background COLOR]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
+      "round" => "RADIUS",
+      "shadow" => "SIGMA [--color COLOR] [--x PIXELS] [--y PIXELS]",
       "montage" => "[--cols N] [--gap PIXELS] [--background COLOR] [--label]",
       "append" => "[--direction vertical|horizontal] [--gap PIXELS]",
       "spritesheet" => "[--max-width PIXELS] [--gap PIXELS]",
@@ -153,6 +155,8 @@ module Retouch
                           [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, fill: :flag)]
                         when "arrow"
                           [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, width: :integer, head: :float)]
+                        when "round" then [[Integer(required(tokens, name))], {}]
+                        when "shadow" then [[Float(required(tokens, name))], read_options(tokens, color: :color, x: :integer, y: :integer)]
                         when "montage" then [[], read_options(tokens, cols: :integer, gap: :integer, background: :color, label: :flag)]
                         when "append" then [[], read_options(tokens, direction: :symbol, gap: :integer, background: :color)]
                         when "spritesheet" then [[], read_options(tokens, max_width: :integer, gap: :integer, background: :color)]

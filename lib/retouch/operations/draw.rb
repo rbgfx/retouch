@@ -82,6 +82,46 @@ module Retouch
       output
     end
 
+    def round(image, radius)
+      radius = Integer(radius)
+      raise ArgumentError, "corner radius must be positive" unless radius.positive?
+
+      radius = [radius, image.width / 2.0, image.height / 2.0].min
+      rows = pixel_rows(image)
+      size = radius.ceil
+      size.times do |y|
+        size.times do |x|
+          coverage = radius + 0.5 - Math.hypot(radius - x - 0.5, radius - y - 0.5)
+          next if coverage >= 1
+
+          [y, image.height - 1 - y].uniq.each do |row|
+            [x, image.width - 1 - x].uniq.each do |column|
+              pixel = rows[row][column]
+              alpha = ((pixel & 255) * [coverage, 0].max).round
+              rows[row][column] = alpha.zero? ? 0 : (pixel & 0xffffff00) | alpha
+            end
+          end
+        end
+      end
+      from_pixel_rows(rows, image.width, image.height, image.metadata)
+    end
+
+    def shadow(image, sigma, color: "#00000080", x: 0, y: nil)
+      red, green, blue, opacity = Tessel::Color.pack(color).bytes
+      alphas, spread = Kernels::Convolve.spread_alpha(image, sigma)
+      x = Integer(x)
+      y = y.nil? ? (Float(sigma) / 2).round : Integer(y)
+      pixels = Array.new(256) { |alpha| [red, green, blue, (alpha * opacity / 255.0).round].pack("C4") }
+      width = image.width + (2 * spread)
+      height = image.height + (2 * spread)
+      layer = Tessel::Image.from_rgba(width, height, alphas.map { |row| row.map { |alpha| pixels[alpha] }.join }.join)
+      left = [spread - x, 0].max
+      top = [spread - y, 0].max
+      output = Tessel::Image.new(left + image.width + [spread + x, 0].max, top + image.height + [spread + y, 0].max, metadata: image.metadata)
+      output.blit(layer, left + x - spread, top + y - spread, blend: :copy)
+      output.blit(image, left, top)
+    end
+
     def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4)
       begin
         require "glyphic"
