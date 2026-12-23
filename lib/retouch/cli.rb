@@ -204,7 +204,7 @@ module Retouch
       expanded = expand_inputs(inputs)
       return fail_usage("no input files matched") if expanded.empty?
 
-      batch = expanded.length > 1 || inputs.any? { |input| input.match?(/[?*{\[]/) } || @options[:output].include?("{")
+      batch = expanded.length > 1 || inputs.any? { |input| Batch.glob?(input) } || @options[:output].include?("{")
       if batch
         return fail_usage("batch output must use a template such as {name}") if expanded.length > 1 && !@options[:output].include?("{")
 
@@ -276,7 +276,7 @@ module Retouch
 
     def expand_inputs(inputs)
       inputs.flat_map do |input|
-        input.match?(/[?*{\[]/) ? Dir.glob(input) : input
+        Batch.glob?(input) ? Dir.glob(input) : input
       end
     end
 

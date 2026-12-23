@@ -433,6 +433,20 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal [[0, 0, 0, 0], [255, 0, 0, 128]], arrow.bytes.unpack("C*").each_slice(4).uniq
   end
 
+  test "input files whose names contain glob or template characters are used as they are" do
+    Dir.mktmpdir do |dir|
+      inputs = ["shot[1].png", "a{b}.png"].map { |name| File.join(dir, name).tap { |path| sample_image.write(path) } }
+      err = StringIO.new
+
+      assert_equal 0, Retouch::CLI.run([inputs.first, "flop", "-o", File.join(dir, "single.png")], out: StringIO.new, err:), err.string
+      outputs = Retouch.batch(inputs, to: File.join(dir, "out", "{name}.png"), &:flop)
+      assert_equal(["a{b}.png", "shot[1].png"], outputs.map { |path| File.basename(path) })
+      assert_true(outputs.all? { |path| File.file?(path) })
+      assert_equal 0, Retouch::CLI.run([*inputs, "flop", "-o", File.join(dir, "cli", "{name}.png")], out: StringIO.new, err:), err.string
+      assert_equal ["a{b}.png", "shot[1].png"], Dir.children(File.join(dir, "cli")).sort
+    end
+  end
+
   test "optional integrations fail with actionable errors" do
     begin
       require "flipbook"

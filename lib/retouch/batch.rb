@@ -4,23 +4,25 @@ module Retouch
   class Batch
     def self.expand(inputs)
       Array(inputs).flat_map do |input|
-        pattern = String(input)
-        if pattern.match?(/[?*{\[]/)
-          Dir.glob(pattern)
-        else
-          pattern
-        end
+        glob?(input) ? Dir.glob(String(input)) : String(input)
       end.sort
     end
 
-    def self.output_path(template, input, index)
-      path = String(template).gsub("{name}", File.basename(input, File.extname(input)))
-                             .gsub("{ext}", File.extname(input).delete_prefix("."))
-                             .gsub("{dir}", File.dirname(input))
-                             .gsub(/\{index(?::(\d+))?\}/) { format("%0*d", Regexp.last_match(1).to_i, index) }
-      raise ArgumentError, "unknown output template token in #{path}" if path.match?(/\{[^}]+\}/)
+    def self.glob?(input)
+      String(input).match?(/[?*{\[]/) && !File.file?(input)
+    end
 
-      path
+    def self.output_path(template, input, index)
+      String(template).gsub(/\{([^}]+)\}/) do
+        token = Regexp.last_match(1)
+        case token
+        when "name" then File.basename(input, File.extname(input))
+        when "ext" then File.extname(input).delete_prefix(".")
+        when "dir" then File.dirname(input)
+        when /\Aindex(?::(\d+))?\z/ then format("%0*d", Regexp.last_match(1).to_i, index)
+        else raise ArgumentError, "unknown output template token in #{template}"
+        end
+      end
     end
 
     def self.run(inputs, to:, jobs: 1, force: false, dry_run: false)
