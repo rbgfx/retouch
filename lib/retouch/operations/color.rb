@@ -25,7 +25,7 @@ module Retouch
 
       counts = Array.new(256, 0)
       image.bytes.unpack("N*").tally.each do |pixel, count|
-        [24, 16, 8].each { |shift| counts[(pixel >> shift) & 255] += count } if pixel & 255 != 0
+        [24, 16, 8].each { |shift| counts[(pixel >> shift) & 255] += count } if pixel.anybits?(255)
       end
       clipped = counts.sum * clip
       black, white = [counts, counts.reverse].map do |side|
