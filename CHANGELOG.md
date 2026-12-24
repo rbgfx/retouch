@@ -4,6 +4,8 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Add `width:` and `align:` to `text`, and `--width` and `--align` to the command, to wrap long text and to align its lines. Long titles ran over the edge of the image. Needs Glyphic 0.2.0 or newer.
+- Draw text of TrueType and OpenType fonts with smooth edges. The edges were jagged, so image snapshots of such text change. `antialias: false` and `--no-antialias` draw it as before. Needs Glyphic 0.2.0 or newer.
 - Keep the RGB color profile of a PNG file, so screenshots from a Mac and photos in Display P3 no longer turn duller. Files with a profile become about 500 bytes to a few kilobytes larger. `strip: true` and `--strip` leave it out. Needs Tessel 0.4.0 or newer.
 - Turn photos upright when they are read. A phone photo that was converted to PNG was saved on its side, although viewers show it upright. Coordinates now count from the top left corner that viewers show, and a `rotate` that corrected such a photo is no longer needed. Needs Tessel 0.4.0 or newer.
 - Add `transparent` to replace a color with transparency, with `fuzz:` for similar colors.

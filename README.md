@@ -47,7 +47,15 @@ image = Retouch.open("screen.png")
 image.save("annotated.png")
 ```
 
-`retouch help text` lists the options of an operation. The Ruby methods take the same names, so `--at south-east` is `at: :south_east`. Pass `font: "path/to/font.ttf"` to `text` for real letter shapes. Without it, text uses Glyphic's small ASCII bitmap font.
+`retouch help text` lists the options of an operation. The Ruby methods take the same names, so `--at south-east` is `at: :south_east`. Pass `font: "path/to/font.ttf"` to `text` for real letter shapes. Without it, text uses Glyphic's small ASCII bitmap font. Text of a font file has smooth edges, and `antialias: false` draws them hard.
+
+`width:` wraps long text, for example for the title of a social preview card. The lines are aligned like the position: centered at `:center`, `:north`, and `:south`, and at the right edge at `:east`. `align:` chooses `:left`, `:center`, or `:right` instead:
+
+```ruby
+Retouch.from_image(Tessel::Image.new(1200, 630, fill: "#101827"))
+  .text("How we moved four hundred scheduled jobs from cron to a queue", at: :center, width: 1040, size: 64)
+  .save("card.png")
+```
 
 Point at something with a thick outline and an arrow:
 
@@ -132,6 +140,7 @@ retouch screen.png grayscale contrast 1.1 -o adjusted.png
 retouch scan.png normalize -o clear.png
 retouch scan.png levels 24 220 --gamma 1.2 -o clear.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
+retouch blank.png text "A long title" --at center --width 1040 --size 64 -o card.png
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
 retouch logo.png transparent '#ffffff' --fuzz 12 trim -o logo-clear.png

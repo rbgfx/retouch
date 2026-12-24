@@ -36,7 +36,7 @@ module Retouch
       "pixelate" => "BLOCK_SIZE [--region WIDTHxHEIGHT+X+Y]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
-      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE] [--color COLOR] [--background COLOR] [--padding PIXELS]",
+      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE] [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right] [--no-antialias]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
       "round" => "RADIUS",
@@ -158,7 +158,10 @@ module Retouch
                         when "overlay", "watermark"
                           [[ImageIO.read(required(tokens, "overlay image"))], read_options(tokens, x: :integer, y: :integer, gravity: :symbol, margin: :integer, opacity: :float, mode: :symbol)]
                         when "text"
-                          [[required(tokens, "text")], read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :string, color: :color, background: :color, padding: :integer)]
+                          string = required(tokens, "text")
+                          options = read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :string, color: :color, background: :color, padding: :integer, width: :integer, align: :symbol, no_antialias: :flag)
+                          options[:antialias] = false if options.delete(:no_antialias)
+                          [[string], options]
                         when "rect"
                           [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, fill: :flag, line_width: :integer)]
                         when "arrow"

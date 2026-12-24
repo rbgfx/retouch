@@ -125,7 +125,7 @@ module Retouch
       output.blit(image, left, top)
     end
 
-    def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4)
+    def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4, width: nil, align: nil, antialias: true)
       begin
         require "glyphic"
       rescue LoadError => e
@@ -134,12 +134,15 @@ module Retouch
       size = Integer(size)
       raise ArgumentError, "font size must be positive" unless size.positive?
 
-      font_object = font ? Glyphic.load(font, size: Integer(size)) : Glyphic.default
-      rendered = font_object.render(String(string), color: Tessel::Color.pack(color).bytes)
-      if !font && size != font_object.line_height
-        scale = size.to_f / font_object.line_height
-        rendered = rendered.scale_nearest([(rendered.width * scale).round, 1].max, [(rendered.height * scale).round, 1].max)
-      end
+      font_object = font ? Glyphic.load(font, size:, antialias:) : Glyphic.default
+      scale = font ? 1.0 : size.to_f / font_object.line_height
+      color = Tessel::Color.pack(color).bytes
+      rendered = if width || align
+                   text_box(font_object, String(string), width && (Integer(width) / scale), align || text_align(at), color)
+                 else
+                   font_object.render(String(string), color:)
+                 end
+      rendered = rendered.scale_nearest([(rendered.width * scale).round, 1].max, [(rendered.height * scale).round, 1].max) if scale != 1
       text_width = rendered.width
       text_height = rendered.height
       padding = Integer(padding)
@@ -158,6 +161,30 @@ module Retouch
       output.blit(rendered, x, y)
       output
     end
+
+    # Lines of text at the right edge end there, and lines in the middle are centered.
+    def text_align(gravity)
+      case gravity.to_s
+      when /west\z/, "" then :left
+      when /east\z/ then :right
+      else :center
+      end
+    end
+    private_class_method :text_align
+
+    # A word that is wider than the width makes the box wider.
+    def text_box(font, string, width, align, color)
+      raise Error, "width and align of text require glyphic >= 0.2.0" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
+
+      align = align.to_sym
+      raise ArgumentError, "text align must be left, center, or right" unless %i[left center right].include?(align)
+      raise ArgumentError, "text width must be positive" if width && !width.positive?
+
+      width = [width&.floor, font.measure(string, width: width&.floor).first].compact.max
+      height = font.measure(string, width:).last
+      Tessel::Image.new(width, height).tap { |box| font.draw_text_box(box, x: 0, y: 0, width:, text: string, color:, align:) }
+    end
+    private_class_method :text_box
 
     # Pixels are 0xRRGGBBAA integers.
     def blend_pixel(destination, source, channels)
