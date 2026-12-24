@@ -2,7 +2,7 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-24
 
 - Speed up resizing, blurring, rotation, `flop`, `trim`, `overlay`, `watermark`, `diff`, `pixelate`, `info`, and color operations without changing their output.
 - Speed up `blur`, `sharpen`, and `resize` further, most of all without YJIT. Blurred translucent pixels now round exact halves up, so a few channels change by one level.
