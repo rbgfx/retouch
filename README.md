@@ -100,6 +100,8 @@ Retouch.open("logo.png").transparent("#ffffff", fuzz: 12).trim.save("logo-clear.
 Retouch.open("screen.png").quantize(colors: 256).save("published.png", optimize: true)
 ```
 
+With Tessel 0.4.0 or newer, photos open upright, as viewers show them, even when a phone stored them sideways. A single image also keeps its color profile, such as Display P3 in screenshots from a Mac, so its colors look the same. Colors that you name are used in that profile too. `save(path, strip: true)` leaves out the profile and the text metadata.
+
 `Retouch.batch` applies one pipeline to many files. Add `force: true` to replace existing files. It takes the options of `save` too, such as `optimize: true`:
 
 ```ruby

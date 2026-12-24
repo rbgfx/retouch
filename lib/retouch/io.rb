@@ -17,7 +17,9 @@ module Retouch
                end
       return with_format(Operations.open_gif(path, frame: 0), format) if format == "GIF"
 
-      with_format(Tessel.read(path), format || "unknown")
+      image = Tessel.read(path)
+      # Viewers show photos turned by their Exif data. Tessel 0.4.0 and newer read it.
+      with_format(image.respond_to?(:upright) ? image.upright : image, format || "unknown")
     rescue Tessel::UnsupportedError => e
       raise Error, "unsupported image format for #{path}: #{e.message}", cause: e
     end
@@ -59,8 +61,7 @@ module Retouch
     end
 
     def with_format(image, format)
-      metadata = image.metadata.merge("format" => format)
-      Tessel::Image.from_rgba(image.width, image.height, image.bytes, metadata:)
+      image.dup.tap { |copy| copy.metadata["format"] = format }
     end
   end
 end

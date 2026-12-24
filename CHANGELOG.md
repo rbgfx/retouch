@@ -4,6 +4,8 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Keep the RGB color profile of a PNG file, so screenshots from a Mac and photos in Display P3 no longer turn duller. Files with a profile become about 500 bytes to a few kilobytes larger. `strip: true` and `--strip` leave it out. Needs Tessel 0.4.0 or newer.
+- Turn photos upright when they are read. A phone photo that was converted to PNG was saved on its side, although viewers show it upright. Coordinates now count from the top left corner that viewers show, and a `rotate` that corrected such a photo is no longer needed. Needs Tessel 0.4.0 or newer.
 - Add `transparent` to replace a color with transparency, with `fuzz:` for similar colors.
 - Add `optimize: true` to `save` and `--optimize` to the command, to write the same pixels as a PNG file that is usually smaller. `Retouch.batch` accepts the options of `save`.
 - Add `levels` to stretch the tones between a black and a white level, and `normalize` to find these levels automatically.

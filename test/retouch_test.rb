@@ -32,6 +32,25 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Gravity.offset(10, 10, 1, 1, :middle) }
   end
 
+  test "photos are read upright and keep their color profile" do
+    omit "tessel with color profiles is required" unless Tessel::Image.method_defined?(:upright)
+
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "photo.png")
+      profile = "#{"\0" * 16}RGB #{"\1" * 40}".b
+      exif = "MM\0*".b + [8, 1, 0x112, 3, 1, 6, 0].pack("Nn3Nn2")
+      chunk = "".b
+      Tessel::PNG::Chunk.write(chunk, "eXIf", exif)
+      png = Tessel::PNG.encode(Tessel::Image.new(4, 2, fill: "#123456"), icc_profile: profile)
+      File.binwrite(path, png.byteslice(0, 33) + chunk + png.byteslice(33..))
+
+      saved = Tessel.read(Retouch.open(path).resize("200%").grayscale.save(File.join(directory, "saved.png"), optimize: true))
+      assert_equal [4, 8, 1, profile], [saved.width, saved.height, saved.orientation, saved.icc_profile]
+      stripped = Tessel.read(Retouch.open(path).save(File.join(directory, "stripped.png"), strip: true))
+      assert_equal [2, 4, nil], [stripped.width, stripped.height, stripped.icc_profile]
+    end
+  end
+
   test "pipelines are lazy and do not mutate their source" do
     image = sample_image
     result = Retouch.from_image(image).flop.resize("4x4!", filter: :nearest).to_image
