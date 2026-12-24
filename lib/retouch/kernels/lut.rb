@@ -26,9 +26,7 @@ module Retouch
 
           map_channels(image, Array.new(256) { |channel| (((channel - 127.5) * number) + 127.5).round.clamp(0, 255) })
         when :gamma
-          raise ArgumentError, "gamma must be positive and at most 10" unless number&.positive? && number <= 10
-
-          map_channels(image, Array.new(256) { |channel| (255 * ((channel / 255.0)**(1.0 / number))).round })
+          stretch(image, 0, 255, number)
         when :saturate
           raise ArgumentError, "saturation must be between 0 and 10" unless number&.between?(0, 10)
 
@@ -53,6 +51,13 @@ module Retouch
         else
           raise ArgumentError, "unknown LUT operation: #{operation}"
         end
+      end
+
+      # Moves the levels from black to white to the full range of each channel.
+      def stretch(image, black, white, gamma)
+        raise ArgumentError, "gamma must be positive and at most 10" unless gamma&.positive? && gamma <= 10
+
+        map_channels(image, Array.new(256) { |channel| (255 * (((channel - black) / (white - black).to_f).clamp(0.0, 1.0)**(1.0 / gamma))).round })
       end
 
       def map_channels(image, red_lut, green_lut = red_lut, blue_lut = red_lut)

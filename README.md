@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `saturate`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `saturate`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -59,6 +59,13 @@ Retouch.open("screen.png")
 ```
 
 `brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.
+
+Scans, dim photos, and washed-out screenshots often use only a part of the range from black to white. `normalize` finds that part and stretches it. It ignores the darkest and lightest 0.1% of the channel values, so that a few stray pixels do not count. `clip:` sets another share, and `clip: 0` ignores none. `levels(black, white)` stretches the levels that you name, and `gamma:` above 1 brightens the tones between them:
+
+```ruby
+Retouch.open("scan.png").normalize.save("clear.png")
+Retouch.open("scan.png").levels(24, 220, gamma: 1.2).save("clear.png")
+```
 
 `blur` and `pixelate` accept `region:` to change only part of a screenshot. Blurred or pixelated text can sometimes be recovered, so cover real secrets with a filled `rect`:
 
@@ -120,6 +127,8 @@ Drawing and composite methods accept hex colors, including alpha (`#rrggbbaa`). 
 ```sh
 retouch screen.png resize 640x --filter lanczos3 -o small.png
 retouch screen.png grayscale contrast 1.1 -o adjusted.png
+retouch scan.png normalize -o clear.png
+retouch scan.png levels 24 220 --gamma 1.2 -o clear.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png

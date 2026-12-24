@@ -27,6 +27,8 @@ module Retouch
     def self.brightness: (untyped image, Numeric amount) -> untyped
     def self.contrast: (untyped image, Numeric factor) -> untyped
     def self.gamma: (untyped image, Numeric value) -> untyped
+    def self.levels: (untyped image, Numeric black, Numeric white, ?gamma: Numeric) -> untyped
+    def self.normalize: (untyped image, ?clip: Numeric) -> untyped
     def self.saturate: (untyped image, Numeric factor) -> untyped
     def self.tint: (untyped image, String color, ?amount: Numeric) -> untyped
     def self.opacity: (untyped image, Numeric amount) -> untyped
@@ -69,6 +71,8 @@ module Retouch
     def brightness: (Numeric amount) -> Pipeline
     def contrast: (Numeric factor) -> Pipeline
     def gamma: (Numeric value) -> Pipeline
+    def levels: (Numeric black, Numeric white, **untyped options) -> Pipeline
+    def normalize: (**untyped options) -> Pipeline
     def saturate: (Numeric factor) -> Pipeline
     def tint: (String color, **untyped options) -> Pipeline
     def opacity: (Numeric amount) -> Pipeline

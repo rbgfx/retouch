@@ -267,6 +267,45 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.gamma(image, 0) }
   end
 
+  test "levels map black and white to the full range" do
+    image = pixels([10, 60, 200, 90], [30, 110, 250, 255])
+
+    assert_equal [[0, 48, 255, 90], [0, 128, 255, 255]], colors(Retouch::Operations.levels(image, 30, 190))
+    assert_equal [0, 110, 255, 90], Retouch::Operations.levels(image, 30, 190, gamma: 2)[0, 0]
+    assert_equal image.bytes, Retouch::Operations.levels(image, 0, 255).bytes
+    [[190, 30], [30, 30], [-1, 30], [30, 256], [Float::NAN, 30]].each do |black, white|
+      assert_raise(ArgumentError) { Retouch::Operations.levels(image, black, white) }
+    end
+    assert_raise(ArgumentError) { Retouch::Operations.levels(image, 0, 255, gamma: 0) }
+  end
+
+  test "normalize stretches the used levels of all channels together" do
+    image = pixels([50, 60, 100, 255], [90, 150, 70, 128], [0, 255, 255, 0])
+    assert_equal [[0, 26, 128, 255], [102, 255, 51, 128], [0, 255, 255, 0]], colors(Retouch::Operations.normalize(image))
+
+    speck = Tessel::Image.new(40, 40, fill: "#646464").fill_rect(0, 0, 40, 20, "#969696")
+    speck[0, 0] = [0, 0, 0, 255]
+    speck[39, 39] = [255, 255, 255, 255]
+    stretched = Retouch::Operations.normalize(speck)
+    assert_equal [[255, 255, 255, 255], [0, 0, 0, 255]], [stretched[1, 0], stretched[0, 39]]
+    assert_equal speck.bytes, Retouch::Operations.normalize(speck, clip: 0).bytes
+
+    [Tessel::Image.new(3, 3, fill: "#808080"), Tessel::Image.new(2, 2), Tessel::Image.new(0, 0)].each do |flat|
+      assert_equal flat.bytes, Retouch::Operations.normalize(flat).bytes
+    end
+    [-0.1, 0.5, Float::NAN].each { |clip| assert_raise(ArgumentError) { Retouch::Operations.normalize(image, clip:) } }
+  end
+
+  test "levels and normalize work from the command line" do
+    Dir.mktmpdir do |dir|
+      input = File.join(dir, "in.png")
+      output = File.join(dir, "out.png")
+      pixels([50, 60, 100, 255], [90, 150, 70, 255]).write(input)
+      assert_equal 0, Retouch::CLI.run([input, "levels", "50", "150", "--gamma", "2", "normalize", "--clip", "0", "-o", output], out: StringIO.new)
+      assert_equal [[0, 81, 180, 255], [161, 255, 114, 255]], colors(Tessel.read(output))
+    end
+  end
+
   test "quantize uses Tessel palettes and preserves source alpha" do
     image = Tessel::Image.new(3, 1)
     image[0, 0] = [10, 10, 10, 255]
@@ -752,6 +791,14 @@ class RetouchTest < Test::Unit::TestCase
   end
 
   private
+
+  def pixels(*colors)
+    Tessel::Image.from_rgba(colors.length, 1, colors.flatten.pack("C*"))
+  end
+
+  def colors(image)
+    image.bytes.bytes.each_slice(4).to_a
+  end
 
   def sample_image
     @sample_image ||= Tessel::Image.new(2, 2).tap do |image|
