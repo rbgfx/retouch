@@ -24,6 +24,13 @@ class FlipbookIntegrationTest < Test::Unit::TestCase
       assert_equal [0, 255, 0, 255], all_frames[1][0, 0]
       assert_equal [255, 0, 0, 255], Retouch.open_gif(gif, frame: :first).to_image[0, 0]
       assert_equal [0, 255, 0, 255], Retouch.open_gif(gif, frame: 1).to_image[0, 0]
+      assert_equal [0, 255, 0, 255], Retouch.open_gif(gif, frame: -1).to_image[0, 0]
+      assert_raise(IndexError) { Retouch.open_gif(gif, frame: 2) }
+      if Flipbook.respond_to?(:each_frame)
+        pixels = red.width * red.height
+        assert_equal [255, 0, 0, 255], Retouch.open_gif(gif, frame: :first, max_total_pixels: pixels).to_image[0, 0]
+        assert_raise(Flipbook::Error) { Retouch.open_gif(gif, frame: 1, max_total_pixels: pixels) }
+      end
       assert_equal "GIF", Retouch.open(gif).info[:format]
 
       Retouch::Operations.animate([red, green], apng, fps: 2)

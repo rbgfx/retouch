@@ -137,10 +137,15 @@ module Retouch
 
     def open_gif(path, frame: :all, max_pixels: 16_384 * 16_384, max_frames: 10_000, max_total_pixels: 100_000_000)
       require_flipbook
-      frames = Flipbook.read(path, max_pixels:, max_frames:, max_total_pixels:)
-      return frames if frame == :all
-
-      frames.fetch(frame == :first ? 0 : Integer(frame))
+      limits = { max_pixels:, max_frames:, max_total_pixels: }
+      index = frame == :first ? 0 : Integer(frame) unless frame == :all
+      # Frames after the wanted one do not need decoding, which takes long for a recording.
+      if index && !index.negative? && Flipbook.respond_to?(:each_frame)
+        image, = Flipbook.each_frame(path, **limits).with_index.find { |_, position| position == index }
+        return image || raise(IndexError, "the GIF has no frame #{index}")
+      end
+      frames = Flipbook.read(path, **limits)
+      index ? frames.fetch(index) : frames
     end
 
     def validate_images(images)
