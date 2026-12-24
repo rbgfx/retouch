@@ -259,7 +259,7 @@ module Retouch
       end
 
       FileUtils.mkdir_p(File.dirname(output)) unless File.dirname(output) == "."
-      images = paths.map { |path| ImageIO.read(path) }
+      images = Batch.load_images(paths, tile: options.delete(:tile), jobs: @options[:jobs])
       case name
       when "montage"
         options[:labels] = paths.map { |path| File.basename(path) } if options.delete(:label)

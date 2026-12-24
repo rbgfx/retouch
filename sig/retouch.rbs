@@ -92,8 +92,8 @@ module Retouch
 
   def self.open: (String path) -> Pipeline
   def self.from_image: (untyped image) -> Pipeline
-  def self.montage: (untyped sources, ?labels: bool | Array[String]?, **untyped options) -> Pipeline
-  def self.append: (untyped sources, **untyped options) -> Pipeline
+  def self.montage: (untyped sources, ?labels: bool | Array[String]?, ?tile: (String | Geometry)?, ?jobs: Integer, **untyped options) -> Pipeline
+  def self.append: (untyped sources, ?jobs: Integer, **untyped options) -> Pipeline
   def self.open_gif: (String path, ?frame: Symbol | Integer, **untyped limits) -> (Array[untyped] | Pipeline)
   def self.batch: (String | Array[String] inputs, to: String, ?jobs: Integer, ?force: bool, ?level: Integer, ?strip: bool, ?optimize: bool) { (Pipeline) -> Pipeline } -> Array[String]
 

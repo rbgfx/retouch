@@ -79,6 +79,55 @@ module Retouch
       outputs
     end
 
+    # Reads up to jobs images at a time, each in its own process, and keeps their order.
+    # With a tile, a large image is forgotten once it is resized.
+    def self.load_images(sources, tile: nil, jobs: 1)
+      raise Error, "no input files matched" if sources.empty?
+
+      jobs = Integer(jobs)
+      raise ArgumentError, "jobs must be positive" unless jobs.positive?
+
+      load = lambda do |source|
+        image = case source
+                when String then ImageIO.read(source)
+                when Pipeline then source.to_image
+                else source
+                end
+        tile ? Operations.resize(image, tile) : image
+      end
+      return sources.map(&load) if jobs == 1 || !Process.respond_to?(:fork)
+
+      running = []
+      images = []
+      finish = lambda do
+        source, reader, process = running.shift
+        width, height, pixels = reader.read.unpack("N2a*")
+        reader.close
+        # An image whose process failed is loaded here, which also raises its error.
+        images << (process.value.success? ? Tessel::Image.from_rgba(width, height, pixels) : load.call(source))
+      end
+      sources.each do |source|
+        finish.call if running.length >= jobs
+        reader, writer = IO.pipe(binmode: true)
+        pid = Process.fork do
+          reader.close
+          image = load.call(source)
+          writer << [image.width, image.height].pack("N2") << image.bytes
+          writer.close
+          exit!(0)
+        ensure
+          exit!(1)
+        end
+        writer.close
+        running << [source, reader, Process.detach(pid)]
+      end
+      finish.call until running.empty?
+      images
+    ensure
+      # A process that still writes stops when nobody reads its image.
+      running&.each { |_source, reader, _process| reader.close }
+    end
+
     def self.destination_key(path)
       ancestor = File.expand_path(path)
       suffix = []

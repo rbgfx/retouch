@@ -31,14 +31,15 @@ module Retouch
   end
 
   # Montage and append take paths, globs, pipelines, and Tessel images, and keep their order.
-  def self.montage(sources, labels: nil, **options)
+  # Up to jobs images are read at a time, each in its own process.
+  def self.montage(sources, labels: nil, tile: nil, jobs: 1, **options)
     sources = expand_sources(sources)
     labels = sources.map.with_index { |source, index| source.is_a?(String) ? File.basename(source) : index } if labels == true
-    from_image(Operations.montage(load_images(sources), labels:, **options))
+    from_image(Operations.montage(Batch.load_images(sources, tile:, jobs:), labels:, **options))
   end
 
-  def self.append(sources, **options)
-    from_image(Operations.append(load_images(expand_sources(sources)), **options))
+  def self.append(sources, jobs: 1, **options)
+    from_image(Operations.append(Batch.load_images(expand_sources(sources), jobs:), **options))
   end
 
   def self.expand_sources(sources)
@@ -49,19 +50,6 @@ module Retouch
     end
   end
   private_class_method :expand_sources
-
-  def self.load_images(sources)
-    raise Error, "no input files matched" if sources.empty?
-
-    sources.map do |source|
-      case source
-      when String then ImageIO.read(source)
-      when Pipeline then source.to_image
-      else source
-      end
-    end
-  end
-  private_class_method :load_images
 
   def self.open_gif(path, frame: :all, **limits)
     result = Operations.open_gif(path, frame:, **limits)

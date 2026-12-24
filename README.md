@@ -106,10 +106,10 @@ Retouch.open("screen.png").quantize(colors: 256).save("published.png", optimize:
 Retouch.batch("screens/*.png", to: "small/", jobs: 4) { |image| image.resize("50%").border(1, "#303846") }
 ```
 
-`Retouch.montage` arranges images in a grid, and `Retouch.append` puts them in a row or column. Both take paths, globs, pipelines, and Tessel images, and return a pipeline. `tile:` resizes each image first, which turns a folder of screenshots into a contact sheet. `labels: true` writes the file names below the images:
+`Retouch.montage` arranges images in a grid, and `Retouch.append` puts them in a row or column. Both take paths, globs, pipelines, and Tessel images, and return a pipeline. `tile:` resizes each image first, which turns a folder of screenshots into a contact sheet. `labels: true` writes the file names below the images. `jobs:` reads and resizes several images at a time:
 
 ```ruby
-Retouch.montage("screens/*.png", cols: 3, tile: "320x200", gap: 12, labels: true, background: "#f1f5f9").save("contact.png")
+Retouch.montage("screens/*.png", cols: 3, tile: "320x200", gap: 12, labels: true, background: "#f1f5f9", jobs: 4).save("contact.png")
 Retouch.append(["before.png", "after.png"], direction: :horizontal, gap: 16).save("compared.png")
 ```
 
@@ -137,7 +137,7 @@ retouch 'screens/*.png' quantize --colors 256 --optimize -o published/
 retouch base.png overlay logo.png --gravity south-east --margin 16 --opacity 0.8 -o marked.png
 retouch screen.png rect 40 60 320 48 '#e11d48' --line-width 4 -o pointed.png
 retouch a.png b.png c.png montage --cols 3 --gap 8 -o sheet.png
-retouch 'screens/*.png' montage --cols 3 --tile 320x200 --gap 12 --label -o contact.png
+retouch 'screens/*.png' montage --cols 3 --tile 320x200 --gap 12 --label --jobs 4 -o contact.png
 retouch before.png after.png append --direction horizontal --gap 16 -o row.png
 retouch 'frames/*.png' animate --fps 24 -o preview.gif
 retouch 'frames/*.png' animate --delay 0.08 -o preview.apng

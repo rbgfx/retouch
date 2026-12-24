@@ -563,6 +563,29 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.rect(image, 0, 0, 4, 9, line_width: 0) }
   end
 
+  test "jobs build the same montage in several processes and report the failed image" do
+    Dir.mktmpdir do |dir|
+      paths = Array.new(5) do |index|
+        File.join(dir, "#{index}.png").tap { |path| Tessel::Image.new(20 + index, 10, fill: [index * 50, 90, 200, 255]).write(path) }
+      end
+      sources = [*paths, Retouch.open(paths.first).flip, Tessel::Image.new(9, 9, fill: "#ffffff")]
+      assert_equal Retouch.montage(sources, tile: "8x8").to_image.bytes, Retouch.montage(sources, tile: "8x8", jobs: 3).to_image.bytes
+      assert_equal Retouch.append(sources).to_image.bytes, Retouch.append(sources, jobs: 3).to_image.bytes
+
+      sheets = %w[1 3].map do |jobs|
+        output = File.join(dir, "sheet-#{jobs}.bmp")
+        assert_equal 0, Retouch::CLI.run([*paths, "montage", "--tile", "8x8", "--jobs", jobs, "-o", output], out: StringIO.new)
+        File.binread(output)
+      end
+      assert_equal(*sheets)
+
+      File.write(paths[2], "broken")
+      error = assert_raise(Retouch::Error) { Retouch.montage(paths, jobs: 3) }
+      assert_include error.message, paths[2]
+      assert_raise(ArgumentError) { Retouch.montage(paths, jobs: 0) }
+    end
+  end
+
   test "montage and append take paths, globs, pipelines, and images" do
     Dir.mktmpdir do |dir|
       { "b" => [40, 20], "a" => [20, 40] }.each { |name, (width, height)| Tessel::Image.new(width, height, fill: "#ff0000").write(File.join(dir, "#{name}.png")) }
