@@ -126,8 +126,8 @@ class RetouchTest < Test::Unit::TestCase
       end
     end
     random = Random.new(1)
-    [[7, 5, 255..255], [6, 5, 255..255], [7, 5, 1..255]].each do |width, height, alphas|
-      rows = Array.new(height) { Array.new(width) { [random.rand(256), random.rand(256), random.rand(256), random.rand(alphas)] } }
+    [[7, 5, 255, [255]], [6, 5, 9, [255]], [7, 5, 255, [*1..255]], [7, 9, 255, [255, 255, 255, 40]]].each do |width, height, brightest, alphas|
+      rows = Array.new(height) { |y| Array.new(width) { [*Array.new(3) { random.rand(0..brightest) }, alphas.length < 5 ? alphas[y % alphas.length] : alphas.sample(random:)] } }
       image = Tessel::Image.from_rgba(width, height, rows.flatten.pack("C*"))
       expected = blur_lines.call(blur_lines.call(rows).transpose).transpose
       assert_equal expected.flatten, Retouch::Operations.blur(image, 0.8).bytes.bytes

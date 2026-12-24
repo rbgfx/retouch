@@ -5,18 +5,20 @@ module Retouch
     module Convolve
       ALPHA_BITS = 16
       COLOR_BITS = 40
-      private_constant :ALPHA_BITS, :COLOR_BITS
+      # A weighted sum of 8-bit channels just fits into 32 bits.
+      OPAQUE_BITS = 24
+      private_constant :ALPHA_BITS, :COLOR_BITS, :OPAQUE_BITS
 
       module_function
 
       def gaussian(image, sigma)
-        weights, radius = gaussian_weights(sigma, COLOR_BITS)
+        opaque, radius = gaussian_weights(sigma, OPAQUE_BITS)
+        translucent, = gaussian_weights(sigma, COLOR_BITS)
         return image.dup if image.width.zero? || image.height.zero?
 
-        blur = WeightedSum.opaque?(image) ? ->(rows, taps) { WeightedSum.opaque_rows(rows, taps, COLOR_BITS) } : method(:translucent_rows)
-        across = blur.call(WeightedSum.transpose(WeightedSum.rows(image)), edge_taps(image.width, radius, weights))
-        output = blur.call(WeightedSum.transpose(across), edge_taps(image.height, radius, weights))
-        Tessel::Image.from_rgba(image.width, image.height, output.join, metadata: image.metadata)
+        across = blur_rows(WeightedSum.rows(image), opaque, translucent, radius)
+        down = blur_rows(WeightedSum.transpose(across), opaque, translucent, radius)
+        Tessel::Image.from_rgba(image.width, image.height, WeightedSum.transpose(down).join, metadata: image.metadata)
       end
 
       # Blurs the alpha channel into rows that reach `radius` pixels beyond each edge.
@@ -71,25 +73,58 @@ module Retouch
       end
       private_class_method :spread_line
 
-      def edge_taps(length, radius, weights)
-        Array.new(length) { |position| [Array.new(weights.length) { |index| (position + index - radius).clamp(0, length - 1) }, weights] }
-      end
-      private_class_method :edge_taps
-
-      def translucent_rows(rows, taps)
-        premultiply = ->(row) { row.unpack("C*").each_slice(4).flat_map { |red, green, blue, alpha| [red * alpha, green * alpha, blue * alpha, alpha] } }
-        half = 1 << (COLOR_BITS - 1)
-        WeightedSum.channel_sums(rows, taps, &premultiply).map! do |sums|
-          sums.each_slice(4).flat_map do |red, green, blue, alpha|
-            alpha_byte = (alpha + half) >> COLOR_BITS
-            next [0, 0, 0, 0] if alpha_byte.zero?
-
-            rounding = alpha / 2
-            [(red + rounding) / alpha, (green + rounding) / alpha, (blue + rounding) / alpha, alpha_byte]
-          end.pack("C*")
+      # Blurs each row along its length. The row and the weights become the digits of two integers,
+      # so that the digits of their product are the weighted sums.
+      def blur_rows(rows, opaque_weights, translucent_weights, radius)
+        size = rows.first.bytesize
+        ones = ((1 << (size * 8)) - 1) / 0xffffffff
+        channel = ((1 << ((size + (8 * radius)) * 8)) - 1) / 0xffffffff * 255
+        opaque_kernel = to_integer(opaque_weights.pack("N*"))
+        translucent_kernel = to_integer(translucent_weights.flat_map { |weight| [0, 0, 0, weight] }.pack("Q>*"))
+        blurred = Hash.new do |cache, row|
+          padded = [row.byteslice(0, 4) * radius, row, row.byteslice(-4, 4) * radius].join
+          pixels = to_integer(padded)
+          cache[row] = if pixels & channel == channel
+                         red, green, blue = [24, 16, 8].map do |shift|
+                           sums = (((pixels >> shift) & channel) * opaque_kernel) >> (64 * radius)
+                           (sums + (ones << (OPAQUE_BITS - 1))) & (ones * 0xff000000)
+                         end
+                         to_bytes(red | (green >> 8) | (blue >> 16) | (ones * 255), size)
+                       else
+                         sums = to_integer(premultiply(padded).pack("Q>*")) * translucent_kernel
+                         unpremultiply(to_bytes(sums, (padded.bytesize + (8 * radius)) * 8).unpack("Q>#{size}", offset: 64 * radius))
+                       end
         end
+        rows.map { |row| blurred[row] }
       end
-      private_class_method :translucent_rows
+      private_class_method :blur_rows
+
+      def to_integer(bytes)
+        bytes.unpack1("H*").to_i(16)
+      end
+      private_class_method :to_integer
+
+      def to_bytes(integer, size)
+        [integer.to_s(16).rjust(size * 2, "0")].pack("H*")
+      end
+      private_class_method :to_bytes
+
+      def premultiply(row)
+        row.unpack("C*").each_slice(4).flat_map { |red, green, blue, alpha| [red * alpha, green * alpha, blue * alpha, alpha] }
+      end
+      private_class_method :premultiply
+
+      def unpremultiply(sums)
+        half = 1 << (COLOR_BITS - 1)
+        sums.each_slice(4).flat_map do |red, green, blue, alpha|
+          alpha_byte = (alpha + half) >> COLOR_BITS
+          next [0, 0, 0, 0] if alpha_byte.zero?
+
+          rounding = alpha / 2
+          [(red + rounding) / alpha, (green + rounding) / alpha, (blue + rounding) / alpha, alpha_byte]
+        end.pack("C*")
+      end
+      private_class_method :unpremultiply
     end
   end
 end

@@ -18,7 +18,10 @@ module Retouch
       source = image.bytes
       smooth = blurred.bytes
       output = source.dup
-      (0...(image.width * image.height)).each do |index|
+      smooth_pixels = smooth.unpack("N*")
+      source.unpack("N*").each_with_index do |pixel, index|
+        next if pixel == smooth_pixels[index]
+
         offset = index * 4
         original_alpha = source.getbyte(offset + 3) / 255.0
         smooth_alpha = smooth.getbyte(offset + 3) / 255.0

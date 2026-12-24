@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Speed up `blur` about 2.7 times at sigma 3 and 10 times at sigma 20 on opaque images, more on images with a few transparent pixels, and `sharpen` with it. About one channel in a million changes by one level.
+
 ## [0.4.0] - 2026-12-24
 
 - Speed up resizing, blurring, rotation, `flop`, `trim`, `overlay`, `watermark`, `diff`, `pixelate`, `info`, and color operations without changing their output.
