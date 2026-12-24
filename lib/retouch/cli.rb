@@ -7,7 +7,7 @@ module Retouch
   class CLI
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
-      grayscale invert brightness contrast gamma saturate tint opacity quantize
+      grayscale invert brightness contrast gamma saturate tint opacity transparent quantize
       blur sharpen pixelate overlay watermark text rect arrow round shadow
       montage append spritesheet animate diff
     ].freeze
@@ -27,6 +27,7 @@ module Retouch
       "saturate" => "FACTOR",
       "tint" => "COLOR [--amount 0..1]",
       "opacity" => "0..1",
+      "transparent" => "COLOR [--fuzz 0..255]",
       "quantize" => "[--colors 2..256] [--dither none|ordered|floyd-steinberg]",
       "blur" => "SIGMA [--region WIDTHxHEIGHT+X+Y]",
       "sharpen" => "SIGMA [--amount FACTOR]",
@@ -111,6 +112,7 @@ module Retouch
         when "--quiet" then @options[:quiet] = true
         when "--force" then @options[:force] = true
         when "--strip" then @options[:strip] = true
+        when "--optimize" then @options[:optimize] = true
         when "--loop" then @options[:loop] = true
         when "--no-loop" then @options[:loop] = false
         when "--level" then @options[:level] = Integer(require_value(token))
@@ -144,6 +146,7 @@ module Retouch
                         when "trim" then [[], read_options(tokens, fuzz: :integer, color: :color)]
                         when "brightness", "contrast", "gamma", "saturate", "opacity" then [[Float(required(tokens, name))], {}]
                         when "tint" then [[required(tokens, "color")], read_options(tokens, amount: :float)]
+                        when "transparent" then [[required(tokens, "color")], read_options(tokens, fuzz: :integer)]
                         when "quantize" then [[], read_options(tokens, colors: :integer, dither: :symbol)]
                         when "blur" then [[Float(required(tokens, name))], read_options(tokens, region: :string)]
                         when "sharpen" then [[Float(required(tokens, name))], read_options(tokens, amount: :float)]
@@ -220,7 +223,7 @@ module Retouch
         return fail_usage("batch output must be a folder such as out/ or a template such as {name}.png") if expanded.length > 1 && !@options[:output].include?("{")
 
         outputs = Batch.run(expanded, to: @options[:output], jobs: @options[:jobs], force: @options[:force], dry_run: @options[:dry_run]) do |input, output|
-          apply_operations(Retouch.open(input), operations).save(output, level: @options[:level], strip: @options[:strip])
+          apply_operations(Retouch.open(input), operations).save(output, **save_options)
         end
         outputs.each { |path| announce(path) } if @options[:dry_run] || !@options[:quiet]
         return 0
@@ -233,7 +236,7 @@ module Retouch
 
       result = apply_operations(Retouch.open(expanded.first), operations)
       FileUtils.mkdir_p(File.dirname(output)) unless File.dirname(output) == "."
-      result.save(output, level: @options[:level], strip: @options[:strip])
+      result.save(output, **save_options)
       announce(output)
     end
 
@@ -256,21 +259,25 @@ module Retouch
       case name
       when "montage"
         options[:labels] = paths.map { |path| File.basename(path) } if options.delete(:label)
-        Operations.montage(images, **options).then { |image| ImageIO.write(image, output, level: @options[:level], strip: @options[:strip]) }
+        Operations.montage(images, **options).then { |image| ImageIO.write(image, output, **save_options) }
       when "append"
-        Operations.append(images, **options).then { |image| ImageIO.write(image, output, level: @options[:level], strip: @options[:strip]) }
+        Operations.append(images, **options).then { |image| ImageIO.write(image, output, **save_options) }
       when "spritesheet"
         image, placements = Operations.spritesheet(images, **options)
-        ImageIO.write(image, output, level: @options[:level], strip: @options[:strip])
+        ImageIO.write(image, output, **save_options)
         File.write(manifest, JSON.pretty_generate(placements))
       when "animate"
         Operations.animate(images, output, **options, loop: @options[:loop])
       when "diff"
         result = Operations.diff(images[0], images[1], **options)
-        ImageIO.write(result[:image], output, level: @options[:level], strip: @options[:strip])
+        ImageIO.write(result[:image], output, **save_options)
         announce(format("%.2f%% pixels differ", result[:rate] * 100))
       end
       announce(output)
+    end
+
+    def save_options
+      @options.slice(:level, :strip, :optimize)
     end
 
     def apply_operations(pipeline, operations)
@@ -331,7 +338,7 @@ module Retouch
                retouch --version
 
         Operations: #{OPERATIONS.join(" ")}
-        Global: -o PATH --force --dry-run --verbose --quiet --strip --level 0..9 --jobs N --loop --no-loop
+        Global: -o PATH --force --dry-run --verbose --quiet --strip --optimize --level 0..9 --jobs N --loop --no-loop
       HELP
       0
     end

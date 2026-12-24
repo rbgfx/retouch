@@ -703,6 +703,40 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "transparent clears a color and, with fuzz, similar colors" do
+    image = Tessel::Image.new(3, 1, fill: "#ffffff")
+    image[1, 0] = [250, 255, 252, 255]
+    image[2, 0] = [20, 30, 40, 255]
+    rows = ->(result) { result.bytes.bytes.each_slice(4).to_a }
+
+    assert_equal [[0, 0, 0, 0], [250, 255, 252, 255], [20, 30, 40, 255]], rows.call(Retouch::Operations.transparent(image, "#ffffff"))
+    assert_equal [[0, 0, 0, 0], [0, 0, 0, 0], [20, 30, 40, 255]], rows.call(Retouch.from_image(image).transparent("#ffffff", fuzz: 5).to_image)
+    assert_raise(ArgumentError) { Retouch::Operations.transparent(image, "#ffffff", fuzz: 256) }
+  end
+
+  test "optimized files keep every pixel in fewer bytes" do
+    few = Tessel::Image.new(64, 64, fill: "#336699")
+    few.fill_rect(8, 8, 20, 20, "#ffffff80")
+    random = Random.new(1)
+    many, soft = [[255], [255, 80]].map do |alphas|
+      Tessel::Image.from_rgba(64, 64, Array.new(4096) { [random.rand(256), random.rand(256), random.rand(256), alphas.sample(random:)] }.flatten.pack("C*"))
+    end
+    palette = Gem::Version.new(Tessel::VERSION) >= Gem::Version.new("0.3.0") ? 3 : 6
+    Dir.mktmpdir do |dir|
+      { "few" => [few, palette], "many" => [many, 2], "soft" => [soft, 6] }.each do |name, (image, color_type)|
+        plain, small = %w[plain small].map { |folder| File.join(dir, folder, "#{name}.png") }
+        [plain, small].each { |path| FileUtils.mkdir_p(File.dirname(path)) }
+        Retouch.from_image(image).save(plain)
+        assert_equal 0, Retouch::CLI.run([plain, "contrast", "1", "--optimize", "-o", small], out: StringIO.new)
+        assert_equal color_type, File.binread(small).getbyte(25)
+        assert_equal image.bytes, Tessel.read(small).bytes
+        assert_operator File.size(small), color_type == 6 ? :<= : :<, File.size(plain)
+      end
+      Retouch.batch(File.join(dir, "plain/*.png"), to: File.join(dir, "batch/"), optimize: true) { |image| image }
+      assert_equal File.size(File.join(dir, "small/few.png")), File.size(File.join(dir, "batch/few.png"))
+    end
+  end
+
   test "optional integrations fail with actionable errors" do
     begin
       require "flipbook"

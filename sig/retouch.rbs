@@ -30,6 +30,7 @@ module Retouch
     def self.saturate: (untyped image, Numeric factor) -> untyped
     def self.tint: (untyped image, String color, ?amount: Numeric) -> untyped
     def self.opacity: (untyped image, Numeric amount) -> untyped
+    def self.transparent: (untyped image, String color, ?fuzz: Integer) -> untyped
     def self.quantize: (untyped image, ?colors: Integer, ?dither: Symbol, ?palette: Array[Array[Integer]]?) -> untyped
     def self.blur: (untyped image, Numeric sigma, ?region: (String | Geometry)?) -> untyped
     def self.sharpen: (untyped image, Numeric sigma, ?amount: Numeric) -> untyped
@@ -52,7 +53,7 @@ module Retouch
   class Pipeline
     def to_image: -> untyped
     def info: -> Hash[Symbol, untyped]
-    def save: (String path, ?level: Integer, ?strip: bool) -> String
+    def save: (String path, ?level: Integer, ?strip: bool, ?optimize: bool) -> String
     def resize: (String | Geometry geometry, **untyped options) -> Pipeline
     def thumbnail: (String | Geometry geometry, **untyped options) -> Pipeline
     def crop: (String | Geometry geometry, **untyped options) -> Pipeline
@@ -71,6 +72,7 @@ module Retouch
     def saturate: (Numeric factor) -> Pipeline
     def tint: (String color, **untyped options) -> Pipeline
     def opacity: (Numeric amount) -> Pipeline
+    def transparent: (String color, **untyped options) -> Pipeline
     def quantize: (**untyped options) -> Pipeline
     def blur: (Numeric sigma, **untyped options) -> Pipeline
     def sharpen: (Numeric sigma, **untyped options) -> Pipeline
@@ -89,7 +91,7 @@ module Retouch
   def self.montage: (untyped sources, ?labels: bool | Array[String]?, **untyped options) -> Pipeline
   def self.append: (untyped sources, **untyped options) -> Pipeline
   def self.open_gif: (String path, ?frame: Symbol | Integer, **untyped limits) -> (Array[untyped] | Pipeline)
-  def self.batch: (String | Array[String] inputs, to: String, ?jobs: Integer, ?force: bool) { (Pipeline) -> Pipeline } -> Array[String]
+  def self.batch: (String | Array[String] inputs, to: String, ?jobs: Integer, ?force: bool, ?level: Integer, ?strip: bool, ?optimize: bool) { (Pipeline) -> Pipeline } -> Array[String]
 
   class CLI
     def self.run: (Array[String] argv, ?out: untyped, ?err: untyped) -> Integer

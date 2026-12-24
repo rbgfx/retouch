@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `saturate`, `tint`, `opacity`, `quantize`, `blur`, `sharpen`, `pixelate`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `saturate`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -81,7 +81,19 @@ Retouch.open("window.png")
 
 `shadow(sigma)` takes the Gaussian sigma of its blur. The options are `color:` with its opacity (default `#00000080`) and the offset `x:` and `y:` in pixels. `y:` is half of sigma by default, so the light comes from above.
 
-`Retouch.batch` applies one pipeline to many files. Add `force: true` to replace existing files:
+`transparent` clears every pixel of a color, such as the white background of a logo. `fuzz:` also clears similar colors, up to that difference in each channel:
+
+```ruby
+Retouch.open("logo.png").transparent("#ffffff", fuzz: 12).trim.save("logo-clear.png")
+```
+
+`save(path, optimize: true)` writes the same pixels as a PNG file that is usually smaller: with a palette for up to 256 colors, and without an alpha channel for opaque images. Quantize first when a screenshot may lose some colors, which often halves the file. Palettes need Tessel 0.3.0 or newer:
+
+```ruby
+Retouch.open("screen.png").quantize(colors: 256).save("published.png", optimize: true)
+```
+
+`Retouch.batch` applies one pipeline to many files. Add `force: true` to replace existing files. It takes the options of `save` too, such as `optimize: true`:
 
 ```ruby
 Retouch.batch("screens/*.png", to: "small/", jobs: 4) { |image| image.resize("50%").border(1, "#303846") }
@@ -111,6 +123,8 @@ retouch screen.png grayscale contrast 1.1 -o adjusted.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
+retouch logo.png transparent '#ffffff' --fuzz 12 trim -o logo-clear.png
+retouch 'screens/*.png' quantize --colors 256 --optimize -o published/
 retouch base.png overlay logo.png --gravity south-east --margin 16 --opacity 0.8 -o marked.png
 retouch screen.png rect 40 60 320 48 '#e11d48' --line-width 4 -o pointed.png
 retouch a.png b.png c.png montage --cols 3 --gap 8 -o sheet.png
@@ -142,7 +156,7 @@ Geometry accepts `WIDTHxHEIGHT`, `WIDTH` or `WIDTHx`, `xHEIGHT`, percentages, `!
 
 Retouch uses ImageMagick-style geometry as a familiar shorthand, but it does not implement the full ImageMagick command language or promise pixel-for-pixel compatibility. It is a small Ruby library and CLI built on Tessel, supports a narrower set of formats and operations, and does not provide JPEG/WebP codecs or color management. Choose ImageMagick when broad format support or mature photo-processing filters matter; choose Retouch for lightweight PNG-centered Ruby and CI workflows.
 
-Global options include `--dry-run`, `--verbose`, `--quiet`, `--strip`, and `--level 0..9`. `retouch help OPERATION` or `retouch OPERATION --help` shows that operation's syntax.
+Global options include `--dry-run`, `--verbose`, `--quiet`, `--strip`, `--optimize`, and `--level 0..9`. `retouch help OPERATION` or `retouch OPERATION --help` shows that operation's syntax.
 
 ## Formats and limits
 

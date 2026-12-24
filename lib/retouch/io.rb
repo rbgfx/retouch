@@ -22,14 +22,14 @@ module Retouch
       raise Error, "unsupported image format for #{path}: #{e.message}", cause: e
     end
 
-    def write(image, path, level: 6, strip: false)
+    def write(image, path, level: 6, strip: false, optimize: false)
       raise TypeError, "image must be a Tessel::Image" unless image.is_a?(Tessel::Image)
 
       check_output(path)
       image = Tessel::Image.from_rgba(image.width, image.height, image.bytes) if strip
       case File.extname(path).downcase
       when ".png"
-        image.write(path, level: Integer(level), metadata: image.metadata.except("format"))
+        write_png(image, path, optimize, level: Integer(level), metadata: image.metadata.except("format"))
       when ".ppm", ".pnm"
         image.write(path, binary: true)
       else
@@ -39,6 +39,17 @@ module Retouch
     rescue ArgumentError, Tessel::Error => e
       raise Error, e.message, cause: e
     end
+
+    # Tessel raises an error for a color type that cannot hold the pixels, or that its version does not know.
+    def write_png(image, path, optimize, **options)
+      color_types = optimize ? [:auto, :palette, *(:rgb if Kernels::WeightedSum.opaque?(image))] : []
+      begin
+        image.write(path, color_type: color_types.first || :rgba, **options)
+      rescue Tessel::UnsupportedError
+        color_types.shift ? retry : raise
+      end
+    end
+    private_class_method :write_png
 
     def check_output(path)
       extension = File.extname(path).downcase

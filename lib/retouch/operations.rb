@@ -117,13 +117,7 @@ module Retouch
     end
 
     def trim(image, color: nil, fuzz: 0)
-      fuzz = Integer(fuzz)
-      raise ArgumentError, "fuzz must be between 0 and 255" unless fuzz.between?(0, 255)
-
-      target = Tessel::Color.pack(color || image[0, 0] || [0, 0, 0, 0]).bytes
-      background = Hash.new do |cache, pixel|
-        cache[pixel] = [pixel].pack("N").bytes.zip(target).all? { |channel, reference| (channel - reference).abs <= fuzz }
-      end
+      background = matching_pixels(color || image[0, 0] || [0, 0, 0, 0], fuzz)
       left = image.width
       right = -1
       rows = pixel_rows(image).each_with_index.filter_map do |row, y|
@@ -137,6 +131,23 @@ module Retouch
       return image.dup if rows.empty?
 
       copy_metadata(image.crop(left, rows.first, right - left + 1, rows.last - rows.first + 1), image)
+    end
+
+    def transparent(image, color, fuzz: 0)
+      matches = matching_pixels(color, fuzz)
+      pixels = image.bytes.unpack("N*").map! { |pixel| matches[pixel] ? 0 : pixel }
+      Tessel::Image.from_rgba(image.width, image.height, pixels.pack("N*"), metadata: image.metadata)
+    end
+
+    # Answers whether no channel of a packed pixel differs from the color by more than fuzz.
+    def matching_pixels(color, fuzz)
+      fuzz = Integer(fuzz)
+      raise ArgumentError, "fuzz must be between 0 and 255" unless fuzz.between?(0, 255)
+
+      target = Tessel::Color.pack(color).bytes
+      Hash.new do |cache, pixel|
+        cache[pixel] = [pixel].pack("N").bytes.zip(target).all? { |channel, reference| (channel - reference).abs <= fuzz }
+      end
     end
 
     def pixel_rows(image)
@@ -269,6 +280,6 @@ module Retouch
       [(red * 255 / alpha).round.clamp(0, 255), (green * 255 / alpha).round.clamp(0, 255), (blue * 255 / alpha).round.clamp(0, 255), alpha]
     end
 
-    private_class_method :resample, :premultiply, :unpremultiply, :rounded_byte, :axis_weights, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter, :sample_bilinear
+    private_class_method :matching_pixels, :resample, :premultiply, :unpremultiply, :rounded_byte, :axis_weights, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter, :sample_bilinear
   end
 end

@@ -4,6 +4,8 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Add `transparent` to replace a color with transparency, with `fuzz:` for similar colors.
+- Add `optimize: true` to `save` and `--optimize` to the command, to write the same pixels as a PNG file that is usually smaller. `Retouch.batch` accepts the options of `save`.
 - Speed up `blur` about 2.7 times at sigma 3 and 10 times at sigma 20 on opaque images, more on images with a few transparent pixels, and `sharpen` with it. About one channel in a million changes by one level.
 
 ## [0.4.0] - 2026-12-24

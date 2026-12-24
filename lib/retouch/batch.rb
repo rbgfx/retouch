@@ -95,14 +95,14 @@ module Retouch
     private_class_method :destination_key
   end
 
-  def self.batch(inputs, to:, jobs: 1, force: false, &block)
+  def self.batch(inputs, to:, jobs: 1, force: false, **save_options, &block)
     raise ArgumentError, "a transformation block is required" unless block
 
     Batch.run(inputs, to:, jobs:, force:) do |input, output|
       pipeline = block.call(Retouch.open(input))
       raise TypeError, "batch block must return a Retouch::Pipeline" unless pipeline.is_a?(Pipeline)
 
-      pipeline.save(output)
+      pipeline.save(output, **save_options)
     end
   end
 end
