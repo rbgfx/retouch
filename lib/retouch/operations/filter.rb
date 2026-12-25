@@ -17,23 +17,34 @@ module Retouch
       blurred = blur(image, sigma)
       source = image.bytes
       smooth = blurred.bytes
-      output = source.dup
       smooth_pixels = smooth.unpack("N*")
-      source.unpack("N*").each_with_index do |pixel, index|
-        next if pixel == smooth_pixels[index]
+      # The result of each pair of an original and a blurred channel of opaque pixels.
+      sharpened_channels = Hash.new do |cache, pair|
+        original = pair >> 8
+        cache[pair] = (original + (amount * (original - (pair & 255)))).round.clamp(0, 255)
+      end
+      index = -1
+      pixels = source.unpack("N*").map! do |pixel|
+        blurred_pixel = smooth_pixels[index += 1]
+        next pixel if pixel == blurred_pixel
+        if pixel & blurred_pixel & 255 == 255
+          next (sharpened_channels[((pixel >> 16) & 0xff00) | (blurred_pixel >> 24)] << 24) |
+            (sharpened_channels[((pixel >> 8) & 0xff00) | ((blurred_pixel >> 16) & 255)] << 16) |
+            (sharpened_channels[(pixel & 0xff00) | ((blurred_pixel >> 8) & 255)] << 8) | 255
+        end
 
         offset = index * 4
         original_alpha = source.getbyte(offset + 3) / 255.0
         smooth_alpha = smooth.getbyte(offset + 3) / 255.0
-        3.times do |channel|
+        3.times.inject(pixel & 255) do |result, channel|
           original = source.getbyte(offset + channel) * original_alpha
           blurred_color = smooth.getbyte(offset + channel) * smooth_alpha
           sharpened = original + (amount * (original - blurred_color))
           color = original_alpha.positive? ? (sharpened / original_alpha).round.clamp(0, 255) : 0
-          output.setbyte(offset + channel, color)
+          result | (color << (24 - (8 * channel)))
         end
       end
-      Tessel::Image.from_rgba(image.width, image.height, output, metadata: image.metadata)
+      Tessel::Image.from_rgba(image.width, image.height, pixels.pack("N*"), metadata: image.metadata)
     end
 
     def pixelate(image, size, region: nil)

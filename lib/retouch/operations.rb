@@ -130,9 +130,10 @@ module Retouch
       fuzz = Integer(fuzz)
       raise ArgumentError, "fuzz must be between 0 and 255" unless fuzz.between?(0, 255)
 
-      target = Tessel::Color.pack(color).bytes
+      red, green, blue, alpha = Tessel::Color.pack(color).bytes
       Hash.new do |cache, pixel|
-        cache[pixel] = [pixel].pack("N").bytes.zip(target).all? { |channel, reference| (channel - reference).abs <= fuzz }
+        cache[pixel] = ((pixel >> 24) - red).abs <= fuzz && (((pixel >> 16) & 255) - green).abs <= fuzz &&
+                       (((pixel >> 8) & 255) - blue).abs <= fuzz && ((pixel & 255) - alpha).abs <= fuzz
       end
     end
 
