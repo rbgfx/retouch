@@ -205,6 +205,12 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "CLI names a missing file" do
+    err = StringIO.new
+    assert_equal 1, Retouch::CLI.run(%w[info missing.png], out: StringIO.new, err:)
+    assert_equal "retouch: No such file or directory - missing.png\n", err.string
+  end
+
   test "CLI transforms one image, reports info, and validates output rules" do
     Dir.mktmpdir do |dir|
       input = File.join(dir, "input.png")

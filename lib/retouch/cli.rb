@@ -94,7 +94,7 @@ module Retouch
         image_command(inputs, parsed)
       end
     rescue StandardError => e
-      @err.puts("retouch: #{e.message}")
+      @err.puts("retouch: #{e.message.sub(/ @ \w+(?= - )/, "")}")
       @err.puts(e.backtrace.first) if @options[:verbose]
       1
     end
