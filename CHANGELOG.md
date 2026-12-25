@@ -2,7 +2,7 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-25
 
 - Read and write JPEG files with Tessel 0.5.0 or newer. `save("photo.jpg", quality: 80)` and `--quality 80` set the quality.
 
