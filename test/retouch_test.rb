@@ -564,7 +564,7 @@ class RetouchTest < Test::Unit::TestCase
       "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
       "levels" => %w[10 200], "saturate" => %w[1.5], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
-      "sharpen" => %w[1], "pixelate" => %w[2], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1]
+      "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1]
     }
     Dir.mktmpdir do |dir|
       input, output = %w[in.png out.png].map { |name| File.join(dir, name) }
@@ -767,6 +767,21 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal 0, Retouch::CLI.run([input, "pixelate", "3", "--region", "4x3+2+1", "-o", output], out: StringIO.new, err: StringIO.new)
       assert_equal Retouch::Operations.pixelate(image, 3, region: "4x3+2+1").bytes, Tessel.read(output).bytes
     end
+  end
+
+  test "spotlight darkens everything outside of its regions" do
+    image = Tessel::Image.new(8, 6, fill: [200, 100, 50, 255])
+    image[7, 5] = [200, 100, 50, 0]
+    result = Retouch::Operations.spotlight(image, "2x2+1+1", "50%x9+6-1", amount: 0.5)
+
+    lit = [*0...6].product([*0...8]).select { |y, x| result[x, y] == [200, 100, 50, 255] }.map(&:reverse)
+    assert_equal ([1, 2].product([1, 2]) + [6, 7].product([*0..4]) + [[6, 5]]).sort, lit.sort
+    assert_equal [[100, 50, 25, 255], [200, 100, 50, 0]], [result[0, 0], result[7, 5]]
+    assert_equal [255, 255, 255, 255], Retouch::Operations.spotlight(image, "1x1+0+0", color: "#ffffff", amount: 1)[3, 3]
+    assert_equal [80, 40, 20, 255], Retouch::Operations.spotlight(image, "1x1+90+0")[0, 0]
+    assert_raise(ArgumentError) { Retouch::Operations.spotlight(image) }
+    assert_raise(ArgumentError) { Retouch::Operations.spotlight(image, "2x") }
+    assert_raise(ArgumentError) { Retouch::Operations.spotlight(image, "2x2+1+1", amount: 2) }
   end
 
   test "round clears the corners and keeps the edges" do

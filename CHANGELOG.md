@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Darken everything except one or more regions of a screenshot with `spotlight("320x48+40+60")`, also in the command.
+
 ## [0.5.0] - 2026-12-25
 
 - Add `width:` and `align:` to `text`, and `--width` and `--align` to the command, to wrap long text and to align its lines. Long titles ran over the edge of the image. Needs Glyphic 0.2.0 or newer.

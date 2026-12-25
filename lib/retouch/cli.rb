@@ -8,7 +8,7 @@ module Retouch
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
       grayscale invert brightness contrast gamma levels normalize saturate tint opacity transparent quantize
-      blur sharpen pixelate overlay watermark text rect arrow round shadow
+      blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow
       montage append spritesheet animate diff
     ].freeze
     MULTI_IMAGE_OPERATIONS = %w[montage append spritesheet animate diff].freeze
@@ -34,6 +34,7 @@ module Retouch
       "blur" => "SIGMA [--region WIDTHxHEIGHT+X+Y]",
       "sharpen" => "SIGMA [--amount FACTOR]",
       "pixelate" => "BLOCK_SIZE [--region WIDTHxHEIGHT+X+Y]",
+      "spotlight" => "WIDTHxHEIGHT+X+Y... [--amount 0..1] [--color COLOR]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
       "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE] [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right] [--no-antialias]",
@@ -155,6 +156,10 @@ module Retouch
                         when "blur" then [[Float(required(tokens, name))], read_options(tokens, region: :string)]
                         when "sharpen" then [[Float(required(tokens, name))], read_options(tokens, amount: :float)]
                         when "pixelate" then [[Integer(required(tokens, name))], read_options(tokens, region: :string)]
+                        when "spotlight"
+                          regions = [required(tokens, "region")]
+                          regions << tokens.shift while tokens.first&.match?(/\A\d/)
+                          [regions, read_options(tokens, amount: :float, color: :color)]
                         when "overlay", "watermark"
                           [[ImageIO.read(required(tokens, "overlay image"))], read_options(tokens, x: :integer, y: :integer, gravity: :symbol, margin: :integer, opacity: :float, mode: :symbol)]
                         when "text"

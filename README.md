@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `saturate`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `saturate`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -82,6 +82,12 @@ Retouch.open("screen.png")
   .pixelate(12, region: "240x60+40+120")
   .rect(40, 200, 240, 24, "#000000", fill: true)
   .save("shared.png")
+```
+
+`spotlight` darkens everything except one or more regions, to show where to look. `amount:` from 0 to 1 sets how dark the rest gets (default 0.6), and `color:` changes the black:
+
+```ruby
+Retouch.open("screen.png").spotlight("320x48+40+60", "120x32+500+300").save("look.png")
 ```
 
 `round` cuts the corners of a screenshot, and `shadow` puts a soft shadow behind it. The canvas grows to hold the shadow and stays transparent. Add `pad` with a color to place the result on a background:
@@ -142,6 +148,7 @@ retouch scan.png levels 24 220 --gamma 1.2 -o clear.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
 retouch blank.png text "A long title" --at center --width 1040 --size 64 -o card.png
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
+retouch screen.png spotlight 320x48+40+60 --amount 0.5 -o look.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
 retouch logo.png transparent '#ffffff' --fuzz 12 trim -o logo-clear.png
 retouch 'screens/*.png' quantize --colors 256 --optimize -o published/
