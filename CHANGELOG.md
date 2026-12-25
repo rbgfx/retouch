@@ -15,6 +15,7 @@ All notable changes to Retouch are recorded here.
 - Accept a color name after `border`, `rect`, and `arrow` in the command, as in `border 4 steelblue`. Only colors that start with `#` worked. Needs Tessel 0.4.0 or newer.
 - Add `levels` to stretch the tones between a black and a white level, and `normalize` to find these levels automatically.
 - Add `jobs:` to `Retouch.montage` and `Retouch.append`, and apply `--jobs` to `montage`, `append`, `spritesheet`, `animate`, and `diff`, to read several images at a time. The command accepted `--jobs` for them and ignored it.
+- Rotate by any angle about four times faster, and seven times with YJIT, and give the turned image smooth edges. The edges were jagged and lost half a pixel, so image snapshots change there. Inside, a few channels change by one level.
 - Need less memory for contact sheets, because each image is resized as soon as it is read.
 - Speed up `blur` about 2.7 times at sigma 3 and 10 times at sigma 20 on opaque images, more on images with a few transparent pixels, and `sharpen` with it. About one channel in a million changes by one level.
 

@@ -72,23 +72,9 @@ module Retouch
       sine = Math.sin(radians)
       width = ((image.width * cosine.abs) + (image.height * sine.abs)).ceil
       height = ((image.width * sine.abs) + (image.height * cosine.abs)).ceil
-      output = Tessel::Color.pack(background) * (width * height)
-      source_cx = (image.width - 1) / 2.0
-      source_cy = (image.height - 1) / 2.0
-      target_cx = (width - 1) / 2.0
-      target_cy = (height - 1) / 2.0
-      source = image.bytes
-      height.times do |y|
-        dy = y - target_cy
-        width.times do |x|
-          dx = x - target_cx
-          sx = (cosine * dx) + (sine * dy) + source_cx
-          sy = (-sine * dx) + (cosine * dy) + source_cy
-          next unless sx.between?(0, image.width - 1) && sy.between?(0, image.height - 1)
-
-          output[((y * width) + x) * 4, 4] = sample_bilinear(source, image.width, image.height, sx, sy).pack("C4")
-        end
-      end
+      bordered = Tessel::Image.new(image.width + 2, image.height + 2, fill: background)
+      bordered.blit(image, 1, 1, blend: :copy)
+      output = Kernels::Rotate.call(bordered, width, height, radians, Tessel::Color.pack(background).unpack1("N"))
       Tessel::Image.from_rgba(width, height, output, metadata: image.metadata)
     end
 
@@ -256,30 +242,6 @@ module Retouch
       from_pixel_rows(rows, width, height, image.metadata)
     end
 
-    def sample_bilinear(source, width, height, x, y)
-      x0 = x.floor
-      y0 = y.floor
-      fx = x - x0
-      fy = y - y0
-      left = x0 * 4
-      right = [x0 + 1, width - 1].min * 4
-      top = y0 * width * 4
-      bottom = [y0 + 1, height - 1].min * width * 4
-      red = green = blue = alpha_sum = 0.0
-      [top + left, (1 - fx) * (1 - fy), top + right, fx * (1 - fy), bottom + left, (1 - fx) * fy, bottom + right, fx * fy].each_slice(2) do |offset, weight|
-        alpha = source.getbyte(offset + 3)
-        coverage = alpha / 255.0
-        red += source.getbyte(offset) * coverage * weight
-        green += source.getbyte(offset + 1) * coverage * weight
-        blue += source.getbyte(offset + 2) * coverage * weight
-        alpha_sum += alpha * weight
-      end
-      alpha = alpha_sum.round.clamp(0, 255)
-      return [0, 0, 0, 0] unless alpha.positive?
-
-      [(red * 255 / alpha).round.clamp(0, 255), (green * 255 / alpha).round.clamp(0, 255), (blue * 255 / alpha).round.clamp(0, 255), alpha]
-    end
-
-    private_class_method :matching_pixels, :resample, :premultiply, :unpremultiply, :rounded_byte, :axis_weights, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter, :sample_bilinear
+    private_class_method :matching_pixels, :resample, :premultiply, :unpremultiply, :rounded_byte, :axis_weights, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter
   end
 end

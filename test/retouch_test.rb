@@ -532,6 +532,27 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "rotation keeps the area, the colors, and the transparent parts of an image" do
+    square = Tessel::Image.new(40, 30, fill: "#c86432")
+    [10, 45, 137.5, -30].each do |angle|
+      pixels = Retouch::Operations.rotate(square, angle).bytes.unpack("C*").each_slice(4).to_a
+      assert_in_delta 1200, pixels.sum(&:last) / 255.0, 12
+      assert_equal [[200, 100, 50]], pixels.reject { |pixel| pixel.last.zero? }.map { |pixel| pixel.first(3) }.uniq
+      assert_operator pixels.map(&:last).uniq.length, :>, 4
+
+      mixed = Retouch::Operations.rotate(square, angle, background: "#ffffff").bytes.unpack("C*").each_slice(4).to_a
+      assert_equal [255], mixed.map(&:last).uniq
+      assert_in_delta 1200, mixed.sum { |pixel| (255 - pixel[2]) / 205.0 }, 12
+    end
+
+    hole = square.dup
+    hole.fill_rect(10, 5, 20, 20, [0, 0, 0, 0])
+    turned = Retouch::Operations.rotate(hole, 45, background: "#ffffff")
+    assert_equal [0, 0, 0, 0], turned[turned.width / 2, turned.height / 2]
+    assert_equal [255, 255, 255, 255], turned[0, 0]
+    assert_equal 2, Retouch::Operations.rotate(Tessel::Image.new(1, 1), 45).width
+  end
+
   test "the command runs every operation for one image" do
     examples = {
       "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
