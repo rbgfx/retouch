@@ -1,6 +1,6 @@
 <h1 align="center">Retouch</h1>
 
-<p align="center">A small Ruby image editor for PNG, PPM, and BMP.</p>
+<p align="center">A small Ruby image editor for PNG, JPEG, PPM, and BMP.</p>
 
 <p align="center">
   <a href="https://github.com/rbgfx/retouch/actions/workflows/main.yml"><img src="https://github.com/rbgfx/retouch/actions/workflows/main.yml/badge.svg" alt="CI"></a>
@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-750014.svg" alt="MIT license"></a>
 </p>
 
-Retouch provides a small image-processing API and CLI backed by [Tessel](https://github.com/rbgfx/tessel). It runs in pure Ruby and is intended for screenshots, pixel art, and CI image tasks. JPEG, WebP, and color management are outside its current scope.
+Retouch provides a small image-processing API and CLI backed by [Tessel](https://github.com/rbgfx/tessel). It runs in pure Ruby and is intended for screenshots, pixel art, and CI image tasks. WebP and color management are outside its current scope.
 
 ## Install
 
@@ -116,6 +116,8 @@ Retouch.open("screen.png").quantize(colors: 256).save("published.png", optimize:
 
 With Tessel 0.4.0 or newer, photos open upright, as viewers show them, even when a phone stored them sideways. A single image also keeps its color profile, such as Display P3 in screenshots from a Mac, so its colors look the same. Colors that you name are used in that profile too. `save(path, strip: true)` leaves out the profile and the text metadata.
 
+`save("photo.jpg", quality: 80)` writes a JPEG file, with a quality of 90 unless you set it. Transparent pixels turn white.
+
 `Retouch.batch` applies one pipeline to many files. Add `force: true` to replace existing files. It takes the options of `save` too, such as `optimize: true`:
 
 ```ruby
@@ -181,16 +183,16 @@ Geometry accepts `WIDTHxHEIGHT`, `WIDTH` or `WIDTHx`, `xHEIGHT`, percentages, `!
 
 ## How Retouch differs from ImageMagick
 
-Retouch uses ImageMagick-style geometry as a familiar shorthand, but it does not implement the full ImageMagick command language or promise pixel-for-pixel compatibility. It is a small Ruby library and CLI built on Tessel, supports a narrower set of formats and operations, and does not provide JPEG/WebP codecs or color management. Choose ImageMagick when broad format support or mature photo-processing filters matter; choose Retouch for lightweight PNG-centered Ruby and CI workflows.
+Retouch uses ImageMagick-style geometry as a familiar shorthand, but it does not implement the full ImageMagick command language or promise pixel-for-pixel compatibility. It is a small Ruby library and CLI built on Tessel, supports a narrower set of formats and operations, and does not provide a WebP codec or color management. Choose ImageMagick when broad format support or mature photo-processing filters matter; choose Retouch for lightweight PNG-centered Ruby and CI workflows.
 
-Global options include `--dry-run`, `--verbose`, `--quiet`, `--strip`, `--optimize`, and `--level 0..9`. `retouch help OPERATION` or `retouch OPERATION --help` shows that operation's syntax.
+Global options include `--dry-run`, `--verbose`, `--quiet`, `--strip`, `--optimize`, `--level 0..9` for PNG, and `--quality 1..100` for JPEG. `retouch help OPERATION` or `retouch OPERATION --help` shows that operation's syntax.
 
 ## Formats and limits
 
-- PNG, PPM, and BMP input and output through Tessel.
+- PNG, PPM, and BMP input and output through Tessel, and JPEG with Tessel 0.5.0 or newer.
 - GIF input and GIF/APNG output through optional Flipbook 0.4.0 or newer. `animate` selects GIF or APNG from the output extension; `--fps` and `--delay` are mutually exclusive, and delay is in seconds.
 - Multi-image `diff` compares RGBA channels exactly by default and returns a magenta diff image plus the changed-pixel ratio in the Ruby API.
-- Large photographic images can be slow in pure Ruby. JPEG, WebP, and color-managed workflows are not supported.
+- Large photographic images can be slow in pure Ruby: reading a JPEG file of 12 megapixels takes about 7 seconds, or 3 with `ruby --yjit`. WebP and color-managed workflows are not supported.
 
 On Ruby 4.0.10, blurring an opaque 1920×1080 image took 0.7 seconds of CPU time on an Apple silicon Mac, at σ=3 and at σ=20, with and without YJIT. Rows with transparent pixels take several times longer. Results depend on Ruby and hardware; use `--verbose` to measure your own workload.
 

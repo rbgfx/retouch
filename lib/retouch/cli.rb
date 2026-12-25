@@ -63,6 +63,7 @@ module Retouch
       @options = { level: 6, jobs: 1, loop: true }
       read_global_options
       raise ArgumentError, "PNG level must be between 0 and 9" unless @options[:level].between?(0, 9)
+      raise ArgumentError, "JPEG quality must be between 1 and 100" unless @options.fetch(:quality, 90).between?(1, 100)
       raise ArgumentError, "jobs must be positive" unless @options[:jobs].positive?
     end
 
@@ -118,6 +119,7 @@ module Retouch
         when "--optimize" then @options[:optimize] = true
         when "--loop" then @options[:loop] = true
         when "--no-loop" then @options[:loop] = false
+        when "--quality" then @options[:quality] = Integer(require_value(token))
         when "--level" then @options[:level] = Integer(require_value(token))
         when "--jobs" then @options[:jobs] = Integer(require_value(token))
         else remaining << token
@@ -293,7 +295,7 @@ module Retouch
     end
 
     def save_options
-      @options.slice(:level, :strip, :optimize)
+      @options.slice(:level, :strip, :optimize, :quality)
     end
 
     def apply_operations(pipeline, operations)
@@ -345,7 +347,7 @@ module Retouch
         return 0
       end
       @out.puts <<~HELP
-        Retouch edits PNG, PPM, and BMP images with a Ruby API and CLI.
+        Retouch edits PNG, JPEG, PPM, and BMP images with a Ruby API and CLI.
 
         Usage: retouch INPUT [INPUT ...] OPERATION [ARGUMENTS] -o OUTPUT
                retouch 'INPUTS/*.png' OPERATION [ARGUMENTS] [OPERATION ...] -o FOLDER/
@@ -354,7 +356,7 @@ module Retouch
                retouch --version
 
         Operations: #{OPERATIONS.join(" ")}
-        Global: -o PATH --force --dry-run --verbose --quiet --strip --optimize --level 0..9 --jobs N --loop --no-loop
+        Global: -o PATH --force --dry-run --verbose --quiet --strip --optimize --level 0..9 --quality 1..100 --jobs N --loop --no-loop
       HELP
       0
     end
