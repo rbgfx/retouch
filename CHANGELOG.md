@@ -2,7 +2,7 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-25
 
 - Darken everything except one or more regions of a screenshot with `spotlight("320x48+40+60")`, also in the command.
 
