@@ -2,7 +2,7 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-25
 
 - Add `width:` and `align:` to `text`, and `--width` and `--align` to the command, to wrap long text and to align its lines. Long titles ran over the edge of the image. Needs Glyphic 0.2.0 or newer.
 - Draw text of TrueType and OpenType fonts with smooth edges. The edges were jagged, so image snapshots of such text change. `antialias: false` and `--no-antialias` draw it as before. Needs Glyphic 0.2.0 or newer.
