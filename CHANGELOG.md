@@ -11,6 +11,8 @@ All notable changes to Retouch are recorded here.
 - Decode a GIF file only up to the wanted frame in `Retouch.open` and in `open_gif` with `frame:`. The first frame of a long screen recording took many seconds or failed at the pixel limit. Needs Flipbook 0.6.0 or newer.
 - Add `transparent` to replace a color with transparency, with `fuzz:` for similar colors.
 - Add `optimize: true` to `save` and `--optimize` to the command, to write the same pixels as a PNG file that is usually smaller. `Retouch.batch` accepts the options of `save`.
+- Fix `extend` in the command and in `Retouch.open(path).extend(width, height)`. Both raised `TypeError`.
+- Accept a color name after `border`, `rect`, and `arrow` in the command, as in `border 4 steelblue`. Only colors that start with `#` worked. Needs Tessel 0.4.0 or newer.
 - Add `levels` to stretch the tones between a black and a white level, and `normalize` to find these levels automatically.
 - Add `jobs:` to `Retouch.montage` and `Retouch.append`, and apply `--jobs` to `montage`, `append`, `spritesheet`, `animate`, and `diff`, to read several images at a time. The command accepted `--jobs` for them and ignored it.
 - Need less memory for contact sheets, because each image is resized as soon as it is read.
