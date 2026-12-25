@@ -144,7 +144,7 @@ module Retouch
                         when "rotate" then [[Float(required(tokens, name))], read_options(tokens, background: :color)]
                         when "pad" then [[Integer(required(tokens, name))], read_options(tokens, color: :color)]
                         when "extend" then [[Integer(required(tokens, name)), Integer(required(tokens, name))], read_options(tokens, color: :color, gravity: :symbol)]
-                        when "border" then [[Integer(required(tokens, name)), tokens.first&.start_with?("#") ? tokens.shift : "#000000"], {}]
+                        when "border" then [[Integer(required(tokens, name)), optional_color(tokens) || "#000000"], {}]
                         when "trim" then [[], read_options(tokens, fuzz: :integer, color: :color)]
                         when "brightness", "contrast", "gamma", "saturate", "opacity" then [[Float(required(tokens, name))], {}]
                         when "levels" then [[Float(required(tokens, "black")), Float(required(tokens, "white"))], read_options(tokens, gamma: :float)]
@@ -163,9 +163,9 @@ module Retouch
                           options[:antialias] = false if options.delete(:no_antialias)
                           [[string], options]
                         when "rect"
-                          [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, fill: :flag, line_width: :integer)]
+                          [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), optional_color(tokens) || "#ffffff"], read_options(tokens, fill: :flag, line_width: :integer)]
                         when "arrow"
-                          [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), tokens.first&.start_with?("#") ? tokens.shift : "#ffffff"], read_options(tokens, width: :integer, head: :float)]
+                          [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), optional_color(tokens) || "#ffffff"], read_options(tokens, width: :integer, head: :float)]
                         when "round" then [[Integer(required(tokens, name))], {}]
                         when "shadow" then [[Float(required(tokens, name))], read_options(tokens, color: :color, x: :integer, y: :integer)]
                         when "montage" then [[], read_options(tokens, cols: :integer, tile: :string, gap: :integer, background: :color, label: :flag)]
@@ -212,6 +212,10 @@ module Retouch
                           end
       end
       options
+    end
+
+    def optional_color(tokens)
+      tokens.shift unless tokens.empty? || tokens.first.start_with?("--") || OPERATIONS.include?(tokens.first)
     end
 
     def required(tokens, name)

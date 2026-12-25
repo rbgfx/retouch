@@ -30,6 +30,11 @@ module Retouch
       ImageIO.write(to_image, String(path), **options)
     end
 
+    # Every object has an extend that adds modules, so method_missing never sees this operation.
+    def extend(*args, **options)
+      args.first.is_a?(Module) ? super(*args) : method_missing(:extend, *args, **options)
+    end
+
     def method_missing(name, *args, **options, &block)
       return super if block || !OPERATIONS.include?(name)
 

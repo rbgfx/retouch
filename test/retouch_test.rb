@@ -532,6 +532,36 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "the command runs every operation for one image" do
+    examples = {
+      "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
+      "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
+      "levels" => %w[10 200], "saturate" => %w[1.5], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
+      "sharpen" => %w[1], "pixelate" => %w[2], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1]
+    }
+    Dir.mktmpdir do |dir|
+      input, output = %w[in.png out.png].map { |name| File.join(dir, name) }
+      Tessel::Image.new(8, 8, fill: "#336699").write(input)
+      (Retouch::Pipeline::OPERATIONS.map(&:to_s) & Retouch::CLI::OPERATIONS).each do |operation|
+        arguments = %w[overlay watermark].include?(operation) ? [input] : examples.fetch(operation, [])
+        err = StringIO.new
+        # The operation that follows must not be taken for a color.
+        assert_equal 0, Retouch::CLI.run([input, operation, *arguments, "flip", "-o", output, "--force"], out: StringIO.new, err:), "#{operation}: #{err.string}"
+      end
+
+      assert_equal 0, Retouch::CLI.run([input, "border", "1", "flip", "-o", output, "--force"], out: StringIO.new, err: StringIO.new)
+      assert_equal [0, 0, 0, 255], Tessel.read(output)[0, 0]
+      extended = Retouch.open(input).extend(12, 10).to_image
+      assert_equal [12, 10], [extended.width, extended.height]
+      assert_kind_of Comparable, Retouch.open(input).extend(Comparable)
+
+      next unless defined?(Tessel::Color::NAMED) # Color names need Tessel 0.4.0.
+
+      assert_equal 0, Retouch::CLI.run([input, "border", "1", "red", "-o", output, "--force"], out: StringIO.new, err: StringIO.new)
+      assert_equal [255, 0, 0, 255], Tessel.read(output)[0, 0]
+    end
+  end
+
   test "a folder as output keeps the name of each input" do
     Dir.mktmpdir do |dir|
       %w[one.png two.bmp].each { |name| sample_image.write(File.join(dir, name)) }
