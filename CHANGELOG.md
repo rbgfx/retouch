@@ -18,6 +18,7 @@ All notable changes to Retouch are recorded here.
 - Rotate by any angle about four times faster, and seven times with YJIT, and give the turned image smooth edges. The edges were jagged and lost half a pixel, so image snapshots change there. Inside, a few channels change by one level.
 - Need less memory for contact sheets, because each image is resized as soon as it is read.
 - Speed up `blur` about 2.7 times at sigma 3 and 10 times at sigma 20 on opaque images, more on images with a few transparent pixels, and `sharpen` with it. About one channel in a million changes by one level.
+- Sharpen opaque images about 1.7 times faster, and make a color of a photo transparent about twice as fast. The images are the same.
 
 ## [0.4.0] - 2026-12-24
 
