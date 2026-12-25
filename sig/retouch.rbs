@@ -56,7 +56,7 @@ module Retouch
   class Pipeline
     def to_image: -> untyped
     def info: -> Hash[Symbol, untyped]
-    def save: (String path, ?level: Integer, ?strip: bool, ?optimize: bool) -> String
+    def save: (String path, ?level: Integer, ?strip: bool, ?optimize: bool, ?quality: Integer) -> String
     def resize: (String | Geometry geometry, **untyped options) -> Pipeline
     def thumbnail: (String | Geometry geometry, **untyped options) -> Pipeline
     def crop: (String | Geometry geometry, **untyped options) -> Pipeline
@@ -97,7 +97,7 @@ module Retouch
   def self.montage: (untyped sources, ?labels: bool | Array[String]?, ?tile: (String | Geometry)?, ?jobs: Integer, **untyped options) -> Pipeline
   def self.append: (untyped sources, ?jobs: Integer, **untyped options) -> Pipeline
   def self.open_gif: (String path, ?frame: Symbol | Integer, **untyped limits) -> (Array[untyped] | Pipeline)
-  def self.batch: (String | Array[String] inputs, to: String, ?jobs: Integer, ?force: bool, ?level: Integer, ?strip: bool, ?optimize: bool) { (Pipeline) -> Pipeline } -> Array[String]
+  def self.batch: (String | Array[String] inputs, to: String, ?jobs: Integer, ?force: bool, ?level: Integer, ?strip: bool, ?optimize: bool, ?quality: Integer) { (Pipeline) -> Pipeline } -> Array[String]
 
   class CLI
     def self.run: (Array[String] argv, ?out: untyped, ?err: untyped) -> Integer

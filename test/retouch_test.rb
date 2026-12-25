@@ -32,6 +32,21 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Gravity.offset(10, 10, 1, 1, :middle) }
   end
 
+  test "JPEG files are read and written with a quality" do
+    omit "tessel with JPEG is required" unless defined?(Tessel::JPEG)
+
+    Dir.mktmpdir do |directory|
+      small, large = %w[small.jpg large.jpeg].map { |name| File.join(directory, name) }
+      Retouch.from_image(Tessel::Image.new(40, 20, fill: "#c04080")).text("AB", size: 8).save(large)
+      assert_equal 0, Retouch::CLI.run([large, "resize", "50%", "--quality", "40", "-o", small], out: StringIO.new, err: StringIO.new)
+
+      image = Retouch.open(small).to_image
+      assert_equal [20, 10, "JPEG"], [image.width, image.height, image.metadata["format"]]
+      assert_operator File.size(small), :<, File.size(large)
+      assert_equal 2, Retouch::CLI.run([large, "flip", "--quality", "0", "-o", small, "--force"], out: StringIO.new, err: StringIO.new)
+    end
+  end
+
   test "photos are read upright and keep their color profile" do
     omit "tessel with color profiles is required" unless Tessel::Image.method_defined?(:upright)
 
@@ -263,9 +278,9 @@ class RetouchTest < Test::Unit::TestCase
       status, _out, err = run.call(input, "-o", File.join(dir, "x.png"))
       assert_equal [2, true], [status, err.include?("missing operation")]
 
-      status, out, err = run.call(input, "flip", "--verbose", "-o", File.join(dir, "x.jpg"))
+      status, out, err = run.call(input, "flip", "--verbose", "-o", File.join(dir, "x.webp"))
       assert_equal [1, ""], [status, out]
-      assert_include err, ".jpg"
+      assert_include err, ".webp"
 
       assert_equal [0, "#{Retouch::VERSION}\n", ""], run.call("--version")
       assert_include run.call("resize", "--help")[1], "retouch INPUTS resize GEOMETRY"

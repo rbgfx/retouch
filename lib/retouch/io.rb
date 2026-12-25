@@ -12,6 +12,8 @@ module Retouch
                  "PPM"
                elsif signature.start_with?("BM")
                  "BMP"
+               elsif signature.start_with?("\xFF\xD8\xFF".b)
+                 "JPEG"
                elsif signature.start_with?("GIF87a", "GIF89a")
                  "GIF"
                end
@@ -24,7 +26,7 @@ module Retouch
       raise Error, "unsupported image format for #{path}: #{e.message}", cause: e
     end
 
-    def write(image, path, level: 6, strip: false, optimize: false)
+    def write(image, path, level: 6, strip: false, optimize: false, quality: 90)
       raise TypeError, "image must be a Tessel::Image" unless image.is_a?(Tessel::Image)
 
       check_output(path)
@@ -34,6 +36,8 @@ module Retouch
         write_png(image, path, optimize, level: Integer(level), metadata: image.metadata.except("format"))
       when ".ppm", ".pnm"
         image.write(path, binary: true)
+      when ".jpg", ".jpeg"
+        image.write(path, quality: Integer(quality))
       else
         image.write(path)
       end
@@ -56,8 +60,10 @@ module Retouch
     def check_output(path)
       extension = File.extname(path).downcase
       return if %w[.png .ppm .pnm .bmp].include?(extension)
+      return if %w[.jpg .jpeg].include?(extension) && defined?(Tessel::JPEG)
+      raise Error, "JPEG files need Tessel 0.5 or newer" if %w[.jpg .jpeg].include?(extension)
 
-      raise Error, "unsupported output format: #{extension.empty? ? "(no extension)" : extension} (use .png, .ppm, or .bmp)"
+      raise Error, "unsupported output format: #{extension.empty? ? "(no extension)" : extension} (use .png, .jpg, .ppm, or .bmp)"
     end
 
     def with_format(image, format)

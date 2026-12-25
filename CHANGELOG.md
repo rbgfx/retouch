@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Read and write JPEG files with Tessel 0.5.0 or newer. `save("photo.jpg", quality: 80)` and `--quality 80` set the quality.
+
 ## [0.6.0] - 2026-12-25
 
 - Darken everything except one or more regions of a screenshot with `spotlight("320x48+40+60")`, also in the command.
