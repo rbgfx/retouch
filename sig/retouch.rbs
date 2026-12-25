@@ -37,6 +37,7 @@ module Retouch
     def self.blur: (untyped image, Numeric sigma, ?region: (String | Geometry)?) -> untyped
     def self.sharpen: (untyped image, Numeric sigma, ?amount: Numeric) -> untyped
     def self.pixelate: (untyped image, Integer size, ?region: (String | Geometry)?) -> untyped
+    def self.spotlight: (untyped image, *(String | Geometry) regions, ?color: String, ?amount: Numeric) -> untyped
     def self.overlay: (untyped image, untyped source, ?x: Integer?, ?y: Integer?, ?gravity: Symbol | String, ?margin: Integer, ?opacity: Numeric, ?mode: Symbol) -> untyped
     def self.watermark: (untyped image, untyped source, **untyped options) -> untyped
     def self.text: (untyped image, String text, **untyped options) -> untyped
@@ -81,6 +82,7 @@ module Retouch
     def blur: (Numeric sigma, **untyped options) -> Pipeline
     def sharpen: (Numeric sigma, **untyped options) -> Pipeline
     def pixelate: (Integer size, **untyped options) -> Pipeline
+    def spotlight: (*(String | Geometry) regions, **untyped options) -> Pipeline
     def overlay: (String | untyped source, **untyped options) -> Pipeline
     def watermark: (String | untyped source, **untyped options) -> Pipeline
     def text: (String text, **untyped options) -> Pipeline

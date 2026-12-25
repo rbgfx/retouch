@@ -79,13 +79,30 @@ module Retouch
       output
     end
 
+    # Darkens everything outside of the regions. The color covers the rest by the amount from 0 to 1.
+    def spotlight(image, *regions, color: "#000000", amount: 0.6)
+      raise ArgumentError, "spotlight needs at least one region" if regions.empty?
+
+      regions.inject(tint(image, color, amount:)) do |output, region|
+        left, top, width, height = region_box(image, region)
+        output.blit(image, left, top, sx: left, sy: top, w: width, h: height, blend: :copy)
+      end
+    end
+
     def in_region(image, region)
+      left, top, width, height = region_box(image, region)
+      image.dup.blit(yield(image.crop(left, top, width, height)), left, top, blend: :copy)
+    end
+    private_class_method :in_region
+
+    # The part of the region that lies inside of the image.
+    def region_box(image, region)
       geometry = region.is_a?(Geometry) ? region : Geometry.parse(region)
       width, height = geometry.crop_size(image.width, image.height)
       left, right = [geometry.offset_x, geometry.offset_x + width].map { |x| x.clamp(0, image.width) }
       top, bottom = [geometry.offset_y, geometry.offset_y + height].map { |y| y.clamp(0, image.height) }
-      image.dup.blit(yield(image.crop(left, top, right - left, bottom - top)), left, top, blend: :copy)
+      [left, top, right - left, bottom - top]
     end
-    private_class_method :in_region
+    private_class_method :region_box
   end
 end
