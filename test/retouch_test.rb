@@ -601,7 +601,7 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal [1, 0], reds.call(Retouch.append(File.join(dir, "f{10,9}.png"), direction: :horizontal).to_image)
       out = StringIO.new
       assert_equal 0, Retouch::CLI.run([dir, "invert", "-o", File.join(dir, "out", "{index}-{name}.png")], out:, err: StringIO.new)
-      assert_equal %w[0-f1.png 1-f9.png 2-f10.png], out.string.lines.map { |line| File.basename(line.chomp) }
+      assert_equal(%w[0-f1.png 1-f9.png 2-f10.png], out.string.lines.map { |line| File.basename(line.chomp) })
       assert_equal 0, Retouch::CLI.run([dir, "invert", "-o", File.join(dir, "same/")], out: StringIO.new, err: StringIO.new)
       assert_equal %w[f1.PNG f10.png f9.png], Dir.children(File.join(dir, "same")).sort
     end
