@@ -189,9 +189,12 @@ retouch 'screens/*.png' montage --cols 3 --tile 320x200 --gap 12 --label -o cont
 retouch before.png after.png append --direction horizontal --gap 16 -o row.png
 retouch frames/ animate --fps 24 -o preview.gif
 retouch 'frames/*.png' animate --delay 0.08 -o preview.apng
+retouch recording.gif text "v1.2" --at south-east -o marked.gif
 retouch expected.png actual.png diff -o diff.png
 retouch info screen.png
 ```
+
+With a `.gif` or `.apng` output, the operations change every frame of a GIF or APNG file, and the speed stays the same. Other outputs get the first frame. This needs Flipbook 0.6.0 or newer.
 
 `-` stands for the standard input, and after `-o` for a PNG on the standard output:
 

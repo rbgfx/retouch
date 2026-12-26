@@ -78,7 +78,12 @@ module Retouch
     end
     private_class_method :write_png
 
-    def check_output(path)
+    def animation?(path) = %w[.gif .apng].include?(File.extname(path).downcase)
+
+    # Only the command writes every frame of an animation.
+    def check_output(path, animations: false)
+      return if animations && animation?(path)
+
       extension = File.extname(path).downcase
       return if %w[.png .ppm .pnm .bmp].include?(extension)
       return if %w[.jpg .jpeg].include?(extension) && defined?(Tessel::JPEG)

@@ -135,6 +135,15 @@ module Retouch
       Flipbook.write(path, validate_images(frames), fps:, delay:, loop:, colors:, palette:, dither:)
     end
 
+    def read_animation(path)
+      require_flipbook("0.6.0")
+      begin
+        Flipbook.read_animation(path)
+      rescue Flipbook::Error => e
+        raise Error, "#{path}: #{e.message}", cause: e
+      end
+    end
+
     def open_gif(path, frame: :all, max_pixels: 16_384 * 16_384, max_frames: 10_000, max_total_pixels: 100_000_000)
       require_flipbook
       limits = { max_pixels:, max_frames:, max_total_pixels: }
@@ -185,12 +194,12 @@ module Retouch
     end
     private_class_method :split_free_rectangles
 
-    def require_flipbook
+    def require_flipbook(oldest = "0.4.0")
       require "flipbook"
       version = Gem::Version.new(Flipbook::VERSION)
-      raise Error, "GIF/APNG support requires flipbook >= 0.4.0 (found #{version})" if version < Gem::Version.new("0.4.0")
+      raise Error, "GIF/APNG support requires flipbook >= #{oldest} (found #{version})" if version < Gem::Version.new(oldest)
     rescue LoadError => e
-      raise Error, "GIF/APNG support requires flipbook >= 0.4.0 (gem install flipbook)", cause: e
+      raise Error, "GIF/APNG support requires flipbook >= #{oldest} (gem install flipbook)", cause: e
     end
     private_class_method :require_flipbook
   end

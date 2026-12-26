@@ -56,4 +56,38 @@ class FlipbookIntegrationTest < Test::Unit::TestCase
       assert_include invalid_err.string, "use either --fps or --delay"
     end
   end
+
+  test "the command edits every frame of an animation" do
+    begin
+      require "flipbook"
+    rescue LoadError
+      omit "optional flipbook is not installed"
+    end
+    omit "flipbook >= 0.6.0 is required" if Gem::Version.new(Flipbook::VERSION) < Gem::Version.new("0.6.0")
+
+    Dir.mktmpdir do |dir|
+      paths = %w[one.gif two.gif].map { |name| File.join(dir, name) }
+      frames = ["#ff0000", "#00ff00", "#0000ff"].map { |color| Tessel::Image.new(4, 2, fill: color) }
+      paths.each { |path| Flipbook.write(path, frames, delay: [0.1, 0.2, 0.3], loop: 2) }
+      run = lambda do |*arguments|
+        err = StringIO.new
+        [Retouch::CLI.run([*arguments, "--quiet"], out: StringIO.new, err:), err.string]
+      end
+
+      output = File.join(dir, "out.gif")
+      assert_equal [0, ""], run.call(paths.first, "invert", "extend", "4", "4", "-o", output)
+      animation = Flipbook.read_animation(output)
+      assert_equal([[0, 255, 255, 255], [255, 0, 255, 255], [255, 255, 0, 255]], animation.frames.map { |frame| frame[1, 1] })
+      assert_equal [[4, 4], [1r / 10, 1r / 5, 3r / 10], 2], [[animation.frames.first.width, animation.frames.first.height], animation.delays, animation.loop]
+
+      assert_equal [0, ""], run.call(*paths, "flip", "-o", File.join(dir, "all/"))
+      assert_equal([3, 3], Dir[File.join(dir, "all/*.gif")].map { |path| Flipbook.read(path).length })
+      assert_equal [0, ""], run.call(paths.first, "flip", "-o", File.join(dir, "first.png"))
+      assert_equal [255, 0, 0, 255], Tessel.read(File.join(dir, "first.png"))[0, 0]
+
+      status, message = run.call(File.join(dir, "first.png"), "flip", "-o", File.join(dir, "still.gif"))
+      assert_equal 1, status
+      assert_match(/first\.png: PNG contains no animation/, message)
+    end
+  end
 end

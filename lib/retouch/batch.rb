@@ -45,14 +45,14 @@ module Retouch
       end
     end
 
-    def self.run(inputs, to:, jobs: 1, force: false, dry_run: false)
+    def self.run(inputs, to:, jobs: 1, force: false, dry_run: false, animations: false)
       paths = expand(inputs)
       raise Error, "no input files matched" if paths.empty?
       raise Error, "input file does not exist: #{paths.find { |path| !File.file?(path) }}" unless paths.all? { |path| File.file?(path) }
 
       template = template(to)
       outputs = paths.each_with_index.map { |path, index| output_path(template, path, index) }
-      outputs.each { |path| ImageIO.check_output(path) }
+      outputs.each { |path| ImageIO.check_output(path, animations:) }
       resolved_outputs = outputs.map { |path| destination_key(path) }
       raise Error, "output template produces duplicate paths" unless resolved_outputs.uniq.length == outputs.length
 

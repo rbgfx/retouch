@@ -123,7 +123,7 @@ module Retouch
     def edit(inputs)
       operation = @args.first
       @options[:output] = Batch.template(@options[:output]) unless MULTI_IMAGE_OPERATIONS.include?(operation)
-      ImageIO.check_output(@options[:output]) unless operation == "animate" || File.extname(@options[:output]).include?("{")
+      ImageIO.check_output(@options[:output], animations: !MULTI_IMAGE_OPERATIONS.include?(operation)) unless operation == "animate" || File.extname(@options[:output]).include?("{")
       parsed = parse_cli_operations(@args)
       return 2 unless parsed
 
@@ -276,8 +276,8 @@ module Retouch
       if batch
         return fail_usage("batch output must be a folder such as out/ or a template such as {name}.png") if expanded.length > 1 && !@options[:output].include?("{")
 
-        outputs = Batch.run(expanded, to: @options[:output], jobs: @options[:jobs], force: @options[:force], dry_run: @options[:dry_run]) do |input, output|
-          process(input, operations).save(output, **save_options)
+        outputs = Batch.run(expanded, to: @options[:output], jobs: @options[:jobs], force: @options[:force], dry_run: @options[:dry_run], animations: true) do |input, output|
+          convert(input, operations, output)
         end
         outputs.each { |path| announce(path) } if @options[:dry_run] || !@options[:quiet]
         return 0
@@ -288,9 +288,8 @@ module Retouch
       raise Error, "input file does not exist: #{expanded.first}" unless File.file?(expanded.first)
       raise Error, "refusing to overwrite #{output}; use --force" if File.exist?(output) && !@options[:force]
 
-      result = process(expanded.first, operations)
       FileUtils.mkdir_p(File.dirname(output)) unless File.dirname(output) == "."
-      result.save(output, **save_options)
+      convert(expanded.first, operations, output, jobs: @options[:jobs])
       announce(output)
     end
 
@@ -332,6 +331,15 @@ module Retouch
 
     def save_options
       @options.slice(:level, :strip, :optimize, :quality)
+    end
+
+    # A GIF or APNG output gets every frame of the input, and other formats the first one.
+    def convert(input, operations, output, jobs: 1)
+      return process(input, operations).save(output, **save_options) unless ImageIO.animation?(output)
+
+      animation = Operations.read_animation(input)
+      frames = animation.frames.map { |frame| apply_operations(Retouch.from_image(frame), operations).to_image }
+      Flipbook.write(output, frames, delay: animation.delays, loop: animation.loop, jobs:)
     end
 
     def process(path, operations)

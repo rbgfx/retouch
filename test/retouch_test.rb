@@ -758,9 +758,9 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal [File.join(dir, "other", "one.png")], outputs
       assert_equal sample_image[0, 0], Tessel.read(outputs.first)[0, 1]
 
-      File.write(File.join(dir, "zero.gif"), "")
+      File.write(File.join(dir, "zero.webp"), "")
       assert_equal 1, run.call(File.join(dir, "*.*"), "flip", "-o", File.join(dir, "third/"))
-      assert_include err.string, "unsupported output format: .gif"
+      assert_include err.string, "unsupported output format: .webp"
       assert_false File.exist?(File.join(dir, "third"))
     end
   end
