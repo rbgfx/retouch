@@ -58,8 +58,13 @@ module Retouch
     def self.run(argv, out: $stdout, err: $stderr)
       new(argv, out:, err:).run
     rescue ArgumentError, OptionParser::ParseError => e
-      err.puts("retouch: #{e.message}")
+      err.puts("retouch: #{explain(e)}")
       2
+    end
+
+    # Integer() and Float() explain wrong values to programmers.
+    def self.explain(error)
+      error.message.sub(/\Ainvalid value for (Integer|Float)\(\): /) { Regexp.last_match(1) == "Integer" ? "not a whole number: " : "not a number: " }
     end
 
     def initialize(argv, out:, err:)
@@ -204,7 +209,7 @@ module Retouch
     def parse_cli_operations(tokens)
       parse_operations(tokens)
     rescue ArgumentError, OptionParser::ParseError => e
-      @err.puts("retouch: #{e.message}")
+      @err.puts("retouch: #{self.class.explain(e)}")
       nil
     end
 

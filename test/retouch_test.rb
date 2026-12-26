@@ -278,6 +278,9 @@ class RetouchTest < Test::Unit::TestCase
       status, _out, err = run.call(input, "-o", File.join(dir, "x.png"))
       assert_equal [2, true], [status, err.include?("missing operation")]
 
+      wrong = { %w[round big] => "not a whole number: \"big\"", %w[blur big] => "not a number: \"big\"", %w[flip --quality big] => "not a whole number: \"big\"" }
+      wrong.each { |arguments, message| assert_equal [2, "", "retouch: #{message}\n"], run.call(input, *arguments, "-o", File.join(dir, "x.png")) }
+
       status, out, err = run.call(input, "flip", "--verbose", "-o", File.join(dir, "x.webp"))
       assert_equal [1, ""], [status, out]
       assert_include err, ".webp"

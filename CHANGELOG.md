@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Say which value is not a number in the command, in place of a message of Ruby.
+
 ## [0.9.0] - 2026-12-26
 
 - Work on up to eight files at a time in the command, one for each processor. It worked on one without `--jobs`.
