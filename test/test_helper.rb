@@ -11,6 +11,7 @@ if ENV["COVERAGE"] == "1"
 end
 
 require "json"
+require "open3"
 require "stringio"
 require "test/unit"
 require "tmpdir"

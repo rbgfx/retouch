@@ -6,4 +6,10 @@ require "retouch"
 # Image processing here is Ruby code, which YJIT often runs in half the time. Ruby 3.3 can turn it on here.
 RubyVM::YJIT.enable if defined?(RubyVM::YJIT) && RubyVM::YJIT.respond_to?(:enable)
 
+# Without a locale, as in cron jobs and containers, Ruby takes names and texts in UTF-8 for binary data.
+if Encoding.default_external == Encoding::US_ASCII
+  Encoding.default_external = Encoding::UTF_8
+  ARGV.map! { |argument| argument.dup.force_encoding(Encoding::UTF_8) }
+end
+
 exit Retouch::CLI.run(ARGV)

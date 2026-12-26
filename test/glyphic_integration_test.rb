@@ -18,6 +18,19 @@ class GlyphicIntegrationTest < Test::Unit::TestCase
     assert_operator result.bytes.bytes.each_slice(4).count { |red, green, blue, alpha| red == 255 && green == 255 && blue == 255 && alpha == 255 }, :>, 0
   end
 
+  test "the command draws text in any script without a locale" do
+    root = File.expand_path("..", __dir__)
+    Dir.mktmpdir do |directory|
+      input, output = %w[写真.png 出力.png].map { |name| File.join(directory, name) }
+      Tessel::Image.new(40, 20).write(input)
+      command = [RbConfig.ruby, *$LOAD_PATH.map { |path| "-I#{path}" }, File.join(root, "exe", "retouch"), input, "text", "売上", "-o", output]
+      errors, status = Open3.capture2e({ "LC_ALL" => "C" }, *command)
+
+      assert_equal [true, true], [status.success?, File.exist?(output)], errors
+      assert_match(/no letter shapes for 売 上;/, errors.dup.force_encoding("UTF-8"))
+    end
+  end
+
   test "text wraps to a width and aligns its lines with its position" do
     require "glyphic"
     omit "glyphic >= 0.2.0 is required" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
