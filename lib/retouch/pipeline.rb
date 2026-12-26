@@ -44,11 +44,29 @@ module Retouch
     def method_missing(name, *args, **options, &block)
       return super if block || !OPERATIONS.include?(name)
 
+      check(name, args, options)
       self.class.new(@source, @operations + [[name, args, options]])
     end
 
     def respond_to_missing?(name, include_private = false)
       OPERATIONS.include?(name) || super
+    end
+
+    private
+
+    # Operations run later, so without this a mistake would only show when the image is saved.
+    def check(name, args, options)
+      parameters = Operations.method(name).parameters.drop(1).group_by(&:first).transform_values { |list| list.map(&:last) }
+      required = parameters.fetch(:req, []).length
+      most = parameters.key?(:rest) ? Float::INFINITY : required + parameters.fetch(:opt, []).length
+      known = parameters.values_at(:key, :keyreq).compact.flatten
+      hint = " (options: #{known.map { |option| "#{option}:" }.join(", ")})" if known.any?
+      unless args.length.between?(required, most)
+        expected = [required, most].uniq.join("..")
+        raise ArgumentError, "wrong number of arguments for #{name}: given #{args.length}, expected #{expected}#{hint}"
+      end
+      unknown = parameters.key?(:keyrest) ? [] : options.keys - known
+      raise ArgumentError, "unknown option for #{name}: #{unknown.first}:#{hint}" if unknown.any?
     end
   end
 end
