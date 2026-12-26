@@ -393,6 +393,19 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "a pipeline names wrong arguments and options as soon as an operation is called" do
+    pipeline = Retouch.from_image(Tessel::Image.new(2, 2))
+    {
+      -> { pipeline.quantize(4) } => "wrong number of arguments for quantize: given 1, expected 0 (options: colors:, dither:, palette:)",
+      -> { pipeline.blur } => "wrong number of arguments for blur: given 0, expected 1 (options: region:)",
+      -> { pipeline.background("red", "blue", "green") } => "wrong number of arguments for background: given 3, expected 1..2 (options: angle:)",
+      -> { pipeline.extend(3) } => "wrong number of arguments for extend: given 1, expected 2 (options: color:, gravity:)",
+      -> { pipeline.flip(1) } => "wrong number of arguments for flip: given 1, expected 0",
+      -> { pipeline.blur(4, regoin: "1x1") } => "unknown option for blur: regoin: (options: region:)"
+    }.each { |call, message| assert_equal(message, assert_raise(ArgumentError, &call).message) }
+    assert_nothing_raised { pipeline.spotlight("1x1", "1x1+1+1", amount: 0.5).thumbnail("1x1", filter: :nearest).to_image }
+  end
+
   test "quantize uses Tessel palettes and preserves source alpha" do
     image = Tessel::Image.new(3, 1)
     image[0, 0] = [10, 10, 10, 255]
