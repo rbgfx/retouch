@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Draw arrows with smooth edges and a sharper head, which grows with `width:`. `head: 0` draws a plain line.
 - Say which value is not a number in the command, in place of a message of Ruby.
 
 ## [0.9.0] - 2026-12-26

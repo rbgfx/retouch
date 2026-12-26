@@ -99,27 +99,61 @@ module Retouch
     end
     private_class_method :ellipse_row
 
-    def arrow(image, x1, y1, x2, y2, color = "#ffffff", width: 1, head: 8)
+    # Without a head, with head: 0, an arrow is a line.
+    def arrow(image, x1, y1, x2, y2, color = "#ffffff", width: 1, head: [8, 4 * Integer(width)].max)
       x1, y1, x2, y2 = [x1, y1, x2, y2].map { |value| Integer(value) }
       width = Integer(width)
       head = Float(head)
       raise ArgumentError, "arrow width must be positive" unless width.positive?
       raise ArgumentError, "arrow head length must be non-negative and finite" unless head.finite? && head >= 0
 
-      output = image.dup
-      # Strokes overlap, so a translucent arrow is drawn apart and blended once.
-      canvas = Tessel::Color.pack(color).getbyte(3) == 255 ? output : Tessel::Image.new(image.width, image.height)
-      draw_line(canvas, x1, y1, x2, y2, color, width)
-      distance = Math.hypot(x2 - x1, y2 - y1)
-      if head.positive? && distance.positive?
+      strokes = [[x1, y1, x2, y2]]
+      if head.positive? && [x1, y1] != [x2, y2]
         angle = Math.atan2(y2 - y1, x2 - x1)
-        [angle + (0.65 * Math::PI), angle - (0.65 * Math::PI)].each do |side|
-          draw_line(canvas, x2, y2, (x2 + (Math.cos(side) * head)).round, (y2 + (Math.sin(side) * head)).round, color, width)
-        end
+        [0.8, -0.8].each { |turn| strokes << [x2, y2, x2 + (Math.cos(angle + (turn * Math::PI)) * head), y2 + (Math.sin(angle + (turn * Math::PI)) * head)] }
       end
-      output.blit(canvas, 0, 0) unless canvas.equal?(output)
+      draw_strokes(image, strokes, color, (width + 1) / 2.0)
+    end
+
+    # Draws round strokes, which fade out over the last pixel of their reach. A row covers each pixel once, also with a translucent color.
+    def draw_strokes(image, strokes, color, reach)
+      output = image.dup
+      top, bottom = strokes.flat_map { |stroke| stroke.values_at(1, 3) }.minmax
+      ((top - reach).floor.clamp(0, nil)..(bottom + reach).ceil.clamp(nil, image.height - 1)).each do |y|
+        spans = strokes.filter_map { |stroke| stroke_span(stroke, y, reach, image.width) }
+        next if spans.empty?
+
+        left = spans.map(&:first).min
+        row = "\0".b * (spans.map { |span| span[1] }.max - left + 1)
+        spans.each do |first, last, x1, y1, dx, dy|
+          length = (dx * dx) + (dy * dy)
+          first.upto(last) do |x|
+            part = length.zero? ? 0.0 : ((((x - x1) * dx) + ((y - y1) * dy)) / length).clamp(0.0, 1.0)
+            cover = ((reach - Math.hypot(x - x1 - (part * dx), y - y1 - (part * dy))) * 255).round.clamp(0, 255)
+            row.setbyte(x - left, cover) if cover > row.getbyte(x - left)
+          end
+        end
+        output.blit_mask(Mask.new(row.bytesize, 1, row), left, y, color)
+      end
       output
     end
+    private_class_method :draw_strokes
+
+    # The first and the last pixel of a row that a stroke can reach, and the start and the direction of the stroke.
+    def stroke_span(stroke, y, reach, width)
+      x1, y1, x2, y2 = stroke
+      dx = (x2 - x1).to_f
+      dy = (y2 - y1).to_f
+      return if y < [y1, y2].min - reach || y > [y1, y2].max + reach
+
+      near = dy.zero? ? [0.0, 1.0] : [(y - reach - y1) / dy, (y + reach - y1) / dy].minmax
+
+      ends = near.map { |part| x1 + (part.clamp(0.0, 1.0) * dx) }.minmax
+      first = (ends.first - reach).floor.clamp(0, nil)
+      last = (ends.last + reach).ceil.clamp(nil, width - 1)
+      [first, last, x1, y1, dx, dy] if first <= last
+    end
+    private_class_method :stroke_span
 
     def round(image, radius)
       radius = Integer(radius)
@@ -301,28 +335,5 @@ module Retouch
       end
     end
     private_class_method :blend_channel
-
-    def draw_line(image, x1, y1, x2, y2, color, width)
-      dx = (x2 - x1).abs
-      sx = x1 < x2 ? 1 : -1
-      dy = -(y2 - y1).abs
-      sy = y1 < y2 ? 1 : -1
-      error = dx + dy
-      loop do
-        image.fill_rect(x1 - (width / 2), y1 - (width / 2), width, width, color)
-        break if x1 == x2 && y1 == y2
-
-        doubled = 2 * error
-        if doubled >= dy
-          error += dy
-          x1 += sx
-        end
-        if doubled <= dx
-          error += dx
-          y1 += sy
-        end
-      end
-    end
-    private_class_method :draw_line
   end
 end

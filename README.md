@@ -57,7 +57,7 @@ Retouch.from_image(Tessel::Image.new(1200, 630, fill: "#101827"))
   .save("card.png")
 ```
 
-Point at something with a thick outline and an arrow. `ellipse` takes the same values as `rect` and draws a circle or an oval inside of that area:
+Point at something with a thick outline and an arrow. `ellipse` takes the same values as `rect` and draws a circle or an oval inside of that area. `arrow` goes from its first point to its second one, and draws a plain line with `head: 0`:
 
 ```ruby
 Retouch.open("screen.png")

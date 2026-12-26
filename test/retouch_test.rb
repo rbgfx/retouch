@@ -870,7 +870,25 @@ class RetouchTest < Test::Unit::TestCase
     end
 
     arrow = Retouch::Operations.arrow(Tessel::Image.new(20, 20), 3, 10, 15, 10, color, width: 3, head: 5)
-    assert_equal [[0, 0, 0, 0], [255, 0, 0, 128]], arrow.bytes.unpack("C*").each_slice(4).uniq
+    pixels = arrow.bytes.unpack("C*").each_slice(4)
+    assert_equal [[255, 0, 0]], pixels.reject { |pixel| pixel[3].zero? }.map { |pixel| pixel.first(3) }.uniq
+    assert_equal [128, 128], [pixels.map(&:last).max, arrow[9, 10][3]]
+  end
+
+  test "arrows have smooth edges, a head that fits their width, and no head for a line" do
+    draw = ->(*points, **options) { Retouch::Operations.arrow(Tessel::Image.new(80, 60), *points, "#ffffff", **options) }
+    covered = ->(image) { image.bytes.unpack("C*").each_slice(4).sum { |pixel| pixel[3] } / 255.0 }
+
+    line = draw.call(10, 10, 70, 50, width: 5, head: 0)
+    # The area of a stroke with round ends.
+    assert_in_delta((5 * Math.hypot(60, 40)) + (Math::PI * 2.5 * 2.5), covered.call(line), 3)
+    assert_operator line.bytes.unpack("C*").each_slice(4).map(&:last).uniq.length, :>, 3
+
+    arrow = draw.call(10, 30, 70, 30, width: 5)
+    rows = (0...60).select { |y| (0...80).any? { |x| arrow[x, y][3].positive? } }
+    assert_equal rows, rows.map { |y| 60 - y }.reverse
+    assert_operator rows.length, :>, 20
+    assert_equal draw.call(-20, 30, 100, 30, head: 0).bytes, draw.call(-900, 30, 900, 30, head: 0).bytes
   end
 
   test "input files whose names contain glob or template characters are used as they are" do
