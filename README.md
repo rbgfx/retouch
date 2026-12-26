@@ -47,7 +47,7 @@ image = Retouch.open("screen.png")
 image.save("annotated.png")
 ```
 
-`retouch help text` lists the options of an operation. The Ruby methods take the same names, so `--at south-east` is `at: :south_east`. Pass `font: "path/to/font.ttf"` to `text` for real letter shapes. Without it, text uses Glyphic's small bitmap font, which has the letters of European languages. Text of a font file has smooth edges, and `antialias: false` draws them hard.
+`retouch help text` lists the options of an operation. The Ruby methods take the same names, so `--at south-east` is `at: :south_east`. Pass `font: "path/to/font.ttf"` to `text` for real letter shapes. Without it, text uses Glyphic's small bitmap font, which has the letters of European languages. With Glyphic 0.7.0 or newer, `font:` also takes the name of an installed font, such as `"Hiragino Sans"` for Japanese text. Text of a font file has smooth edges, and `antialias: false` draws them hard.
 
 `width:` wraps long text, for example for the title of a social preview card. The lines are aligned like the position: centered at `:center`, `:north`, and `:south`, and at the right edge at `:east`. `align:` chooses `:left`, `:center`, or `:right` instead:
 
