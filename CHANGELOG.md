@@ -5,6 +5,7 @@ All notable changes to Retouch are recorded here.
 ## [Unreleased]
 
 - Turn all colors along the color circle with `hue`, for example `retouch icon.png hue 120 -o green.png`.
+- Fill what is transparent with a color or a gradient, as in `retouch window.png round 12 shadow 16 pad 32 background '#7c3aed' '#06b6d4' -o framed.png`.
 - Take a folder in place of a list of files, as in `retouch photos/ resize 50% -o small/` and `Retouch.montage("photos")`.
 - Sort the files of a glob by the numbers in their names, so that `frame10.png` follows `frame9.png` in an animation. It followed `frame1.png`.
 - Change `brightness`, `contrast`, `gamma`, `levels`, and `invert` of opaque images in about a tenth to a third of the time. `normalize` and `threshold` take about half as long.

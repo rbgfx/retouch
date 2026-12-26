@@ -642,7 +642,7 @@ class RetouchTest < Test::Unit::TestCase
       "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
       "levels" => %w[10 200], "saturate" => %w[1.5], "hue" => %w[-90], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
-      "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1]
+      "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1], "background" => %w[#ff0000 #0000ff --angle 45]
     }
     Dir.mktmpdir do |dir|
       input, output = %w[in.png out.png].map { |name| File.join(dir, name) }
@@ -923,6 +923,27 @@ class RetouchTest < Test::Unit::TestCase
     assert_in_delta Math::PI * 20.5 * 20.5, coverage, 5
     assert_equal [255, 255, 255, 255], circle[20, 0]
     assert_raise(ArgumentError) { Retouch::Operations.round(image, 0) }
+  end
+
+  test "background fills transparent parts with a color or a gradient" do
+    image = Tessel::Image.new(4, 2)
+    image[1, 0] = [10, 20, 30, 255]
+    image[2, 0] = [255, 255, 255, 51]
+    reds = ->(result) { [0, 1].map { |y| Array.new(4) { |x| result[x, y][0] } } }
+
+    plain = Retouch.from_image(image).background("#ff0000").to_image
+    assert_equal [[255, 0, 0, 255], [10, 20, 30, 255], [255, 51, 51, 255]], Array.new(3) { |x| plain[x, 0] }
+
+    image = Tessel::Image.new(4, 2)
+    gradient = ->(**options) { reds.call(Retouch.from_image(image).background("#000000", "#c80000", **options).to_image) }
+    assert_equal [[50] * 4, [150] * 4], gradient.call
+    assert_equal gradient.call.reverse, gradient.call(angle: 0)
+    assert_equal [[25, 75, 125, 175]] * 2, gradient.call(angle: 90)
+    assert_equal gradient.call(angle: 90).map(&:reverse), gradient.call(angle: -90)
+    diagonal = gradient.call(angle: 135)
+    assert_equal diagonal[0].drop(1), diagonal[1].take(3)
+    assert_equal 200, diagonal[0][0] + diagonal[1][3]
+    assert_raise(ArgumentError) { gradient.call(angle: Float::NAN) }
   end
 
   test "shadow puts a blurred, tinted copy of the shape behind the image" do
