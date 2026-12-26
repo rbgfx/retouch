@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Add `threshold`, which turns a scan into black and white. It finds the level between ink and paper itself.
+
 ## [0.7.0] - 2026-12-25
 
 - Read and write JPEG files with Tessel 0.5.0 or newer. `save("photo.jpg", quality: 80)` and `--quality 80` set the quality.

@@ -336,6 +336,32 @@ class RetouchTest < Test::Unit::TestCase
     [-0.1, 0.5, Float::NAN].each { |clip| assert_raise(ArgumentError) { Retouch::Operations.normalize(image, clip:) } }
   end
 
+  test "threshold separates ink from paper" do
+    black = [0, 0, 0, 255]
+    white = [255, 255, 255, 255]
+    image = pixels([99, 99, 99, 255], [100, 100, 100, 255], [101, 101, 101, 7])
+    assert_equal [black, white, [255, 255, 255, 7]], colors(Retouch::Operations.threshold(image, 100))
+    assert_equal [black, white, [255, 255, 255, 7]], colors(Retouch::Operations.threshold(image, 99.5))
+    assert_equal [white, white, [255, 255, 255, 7]], colors(Retouch::Operations.threshold(image, 0))
+
+    # The paper is darker than the middle of the range, and a clear pixel does not count.
+    scan = pixels([60, 60, 60, 255], [70, 60, 60, 255], [110, 110, 100, 255], [120, 120, 110, 255], [115, 115, 115, 255], [255, 255, 255, 0])
+    assert_equal [black, black, white, white, white, [255, 255, 255, 0]], colors(Retouch::Operations.threshold(scan))
+    flat = [20, 200].map { |value| colors(Retouch::Operations.threshold(pixels([value, value, value, 255]))).first }
+    assert_equal [black, white], flat
+    assert_equal 0, Retouch::Operations.threshold(Tessel::Image.new(0, 0)).width
+    [-1, 256, Float::NAN].each { |level| assert_raise(ArgumentError) { Retouch::Operations.threshold(image, level) } }
+
+    Dir.mktmpdir do |dir|
+      image.write(File.join(dir, "in.png"))
+      [%w[threshold invert], %w[threshold 100 invert]].each_with_index do |operations, index|
+        output = File.join(dir, "#{index}.png")
+        assert_equal 0, Retouch::CLI.run([File.join(dir, "in.png"), *operations, "-o", output], out: StringIO.new)
+        assert_equal [0, 0, 0], Tessel.read(output)[2, 0].first(3)
+      end
+    end
+  end
+
   test "levels and normalize work from the command line" do
     Dir.mktmpdir do |dir|
       input = File.join(dir, "in.png")

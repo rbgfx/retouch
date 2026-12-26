@@ -35,6 +35,37 @@ module Retouch
       black < 255 - white ? levels(image, black, 255 - white) : image.dup
     end
 
+    # Without a level, uses the one that separates dark and light pixels best.
+    def threshold(image, level = nil)
+      gray = grayscale(image)
+      level = level ? Float(level) : best_threshold(gray)
+      raise ArgumentError, "threshold must be between 0 and 255" unless level.between?(0, 255)
+
+      Kernels::LUT.stretch(gray, level.ceil - 1, level.ceil, 1.0)
+    end
+
+    # Otsu's method: the level with the largest variance between the pixels below it and the others.
+    def best_threshold(gray)
+      counts = Array.new(256, 0)
+      gray.bytes.unpack("N*").tally.each { |pixel, count| counts[pixel >> 24] += count if pixel.anybits?(255) }
+      total = counts.sum
+      sum = counts.each_with_index.sum { |count, value| count * value }
+      below = below_sum = 0
+      scores = counts.each_with_index.map do |count, value|
+        score = below.zero? || below == total ? 0 : (((sum * below) - (below_sum * total))**2).fdiv(below * (total - below))
+        below += count
+        below_sum += count * value
+        score
+      end
+      best = scores.max
+      return 128 unless best&.positive?
+
+      # Every level inside a gap between the two groups is as good, so the middle one is used.
+      levels = scores.each_index.select { |value| scores[value] == best }
+      (levels.first + levels.last) / 2
+    end
+    private_class_method :best_threshold
+
     def tint(image, color, amount: 1.0)
       Kernels::LUT.apply(image, :tint, color, amount: Float(amount))
     end
