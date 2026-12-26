@@ -4,7 +4,7 @@ module Retouch
   class Pipeline
     OPERATIONS = %i[
       resize thumbnail crop flip flop rotate pad extend border trim
-      grayscale invert brightness contrast gamma levels normalize saturate tint opacity transparent quantize
+      grayscale invert brightness contrast gamma levels normalize threshold saturate tint opacity transparent quantize
       blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow
     ].freeze
 
