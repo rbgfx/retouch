@@ -3,10 +3,24 @@
 module Retouch
   class Batch
     def self.expand(inputs)
-      Array(inputs).flat_map do |input|
-        glob?(input) ? Dir.glob(String(input)) : String(input)
-      end.sort
+      in_order(Array(inputs).flat_map { |input| files(input) })
     end
+
+    # A folder stands for its images.
+    def self.files(input)
+      input = String(input)
+      return in_order(Dir.glob(input)) if glob?(input)
+      return [input] unless File.directory?(input)
+
+      # Dir.glob does not ignore the case on Linux, so a pattern would miss names such as IMG_1.JPG.
+      in_order(Dir.children(input).grep(/\A[^.].*\.(?:png|jpe?g|ppm|bmp)\z/i).map { |name| File.join(input, name) })
+    end
+
+    # Numbers in the names count as numbers, so that frame10.png follows frame9.png.
+    def self.in_order(paths)
+      paths.sort_by { |path| path.b.scan(/\d+|\D+/).map { |part| part.match?(/\A\d/) ? [0, part.to_i, part] : [1, 0, part] } }
+    end
+    private_class_method :in_order
 
     def self.glob?(input)
       String(input).match?(/[?*{\[]/) && !File.file?(input)

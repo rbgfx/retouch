@@ -167,13 +167,13 @@ retouch screen.png rect 40 60 320 48 '#e11d48' --line-width 4 -o pointed.png
 retouch a.png b.png c.png montage --cols 3 --gap 8 -o sheet.png
 retouch 'screens/*.png' montage --cols 3 --tile 320x200 --gap 12 --label --jobs 4 -o contact.png
 retouch before.png after.png append --direction horizontal --gap 16 -o row.png
-retouch 'frames/*.png' animate --fps 24 -o preview.gif
+retouch frames/ animate --fps 24 -o preview.gif
 retouch 'frames/*.png' animate --delay 0.08 -o preview.apng
 retouch expected.png actual.png diff -o diff.png
 retouch info screen.png
 ```
 
-Run the same operations on many files by naming a folder that ends in `/`. It is created when it is missing, and each output keeps the name of its input. `--jobs` works on several files at a time. Quote a glob to let Retouch expand it:
+Run the same operations on many files by naming a folder that ends in `/`. It is created when it is missing, and each output keeps the name of its input. `--jobs` works on several files at a time. Name a folder, or quote a glob to let Retouch expand it. The images follow the numbers in their names, so `frame10.png` comes after `frame9.png`:
 
 ```sh
 retouch 'screens/*.png' resize 50% border 1 '#303846' -o small/ --jobs 4

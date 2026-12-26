@@ -239,7 +239,7 @@ module Retouch
       expanded = expand_inputs(inputs)
       return fail_usage("no input files matched") if expanded.empty?
 
-      batch = expanded.length > 1 || inputs.any? { |input| Batch.glob?(input) } || @options[:output].include?("{")
+      batch = expanded.length > 1 || inputs.any? { |input| Batch.glob?(input) || File.directory?(input) } || @options[:output].include?("{")
       if batch
         return fail_usage("batch output must be a folder such as out/ or a template such as {name}.png") if expanded.length > 1 && !@options[:output].include?("{")
 
@@ -325,9 +325,7 @@ module Retouch
     end
 
     def expand_inputs(inputs)
-      inputs.flat_map do |input|
-        Batch.glob?(input) ? Dir.glob(input) : input
-      end
+      inputs.flat_map { |input| Batch.files(input) }
     end
 
     def spritesheet_manifest_path(output)

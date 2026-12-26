@@ -33,7 +33,7 @@ module Retouch
     Pipeline.new(image)
   end
 
-  # Montage and append take paths, globs, pipelines, and Tessel images, and keep their order.
+  # Montage and append take paths, folders, globs, pipelines, and Tessel images, and keep their order.
   # Up to jobs images are read at a time, each in its own process.
   def self.montage(sources, labels: nil, tile: nil, jobs: 1, **options)
     sources = expand_sources(sources)
@@ -49,7 +49,7 @@ module Retouch
     (sources.is_a?(Array) ? sources : [sources]).flat_map do |source|
       next [source] if source.is_a?(Tessel::Image) || source.is_a?(Pipeline)
 
-      Batch.glob?(source) ? Dir.glob(String(source)) : [String(source)]
+      Batch.files(source)
     end
   end
   private_class_method :expand_sources
