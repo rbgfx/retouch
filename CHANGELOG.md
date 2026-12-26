@@ -2,7 +2,7 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-26
 
 - Work on up to eight files at a time in the command, one for each processor. It worked on one without `--jobs`.
 - Name an installed font in `text`, as in `--font "Hiragino Sans"`, with Glyphic 0.7.0 or newer, and warn about characters that the font does not have. Japanese text without a font became `???` silently.
