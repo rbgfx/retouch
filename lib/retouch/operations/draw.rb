@@ -11,7 +11,7 @@ module Retouch
       opacity = Float(opacity)
       mode = mode.to_sym
       raise ArgumentError, "opacity must be between 0 and 1" unless opacity.finite? && opacity.between?(0, 1)
-      raise ArgumentError, "unknown blend mode: #{mode}" unless BLENDS.include?(mode)
+      raise ArgumentError, "unknown blend mode: #{mode}; use #{BLENDS.join(", ")}" unless BLENDS.include?(mode)
 
       margin = Integer(margin)
       offset_x, offset_y = Gravity.offset(image.width - (2 * margin), image.height - (2 * margin), source.width, source.height, gravity).map { |offset| offset + margin }

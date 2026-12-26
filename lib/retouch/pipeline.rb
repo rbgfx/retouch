@@ -8,6 +8,12 @@ module Retouch
       blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow
     ].freeze
 
+    # Ruby can be started without did_you_mean.
+    def self.unknown_operation(name, operations = OPERATIONS)
+      closest = DidYouMean::SpellChecker.new(dictionary: operations).correct(name).first if defined?(DidYouMean::SpellChecker)
+      "unknown operation: #{name}#{" (did you mean #{closest}?)" if closest}"
+    end
+
     def initialize(image, operations = [])
       raise TypeError, "image must be a Tessel::Image" unless image.is_a?(Tessel::Image)
 

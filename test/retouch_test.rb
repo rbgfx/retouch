@@ -273,7 +273,7 @@ class RetouchTest < Test::Unit::TestCase
       [[input, "blurr", "3"], [input, "blurr", "3", "flip"]].each do |arguments|
         status, _out, err = run.call(*arguments, "-o", File.join(dir, "x.png"))
         assert_equal 2, status
-        assert_include err, "unknown operation: blurr"
+        assert_include err, "unknown operation: blurr (did you mean blur?)"
       end
       status, _out, err = run.call(input, "-o", File.join(dir, "x.png"))
       assert_equal [2, true], [status, err.include?("missing operation")]
