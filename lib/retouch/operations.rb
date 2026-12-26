@@ -22,12 +22,14 @@ module Retouch
         alpha: !Kernels::WeightedSum.opaque?(image), metadata: image.metadata.dup }
     end
 
-    def resize(image, geometry, filter: :lanczos3, gravity: :center)
+    # The source is the size that the geometry counts from, when the image is already smaller than its file.
+    def resize(image, geometry, filter: :lanczos3, gravity: :center, source: nil)
       geometry = Geometry.parse(geometry) unless geometry.is_a?(Geometry)
-      width, height = geometry.target_size(image.width, image.height)
+      source ||= [image.width, image.height]
+      width, height = geometry.target_size(*source)
       output = resample(image, width, height, filter)
       if geometry.mode == :cover && geometry.width && geometry.height
-        crop_width, crop_height = geometry.crop_size(image.width, image.height)
+        crop_width, crop_height = geometry.crop_size(*source)
         x, y = Gravity.offset(output.width, output.height, crop_width, crop_height, gravity)
         x = geometry.offset_x unless geometry.offset_x.zero?
         y = geometry.offset_y unless geometry.offset_y.zero?

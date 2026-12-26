@@ -245,7 +245,7 @@ class RetouchTest < Test::Unit::TestCase
       assert_false File.exist?(File.join(dir, "dry.png"))
       verbose = StringIO.new
       assert_equal 0, Retouch::CLI.run([input, "grayscale", "-o", File.join(dir, "verbose.png"), "--verbose"], out: verbose, err:)
-      assert_include verbose.string, "grayscale"
+      assert_match(/^grayscale \d+\.\d{3}s$/, verbose.string)
       info = StringIO.new
       assert_equal 0, Retouch::CLI.run(["info", input], out: info, err:)
       assert_equal "PNG", JSON.parse(info.string).fetch("format")
@@ -700,6 +700,50 @@ class RetouchTest < Test::Unit::TestCase
       error = assert_raise(Retouch::Error) { Retouch.montage(paths, jobs: 3) }
       assert_include error.message, paths[2]
       assert_raise(ArgumentError) { Retouch.montage(paths, jobs: 0) }
+    end
+  end
+
+  test "verbose output shows the time that an operation takes" do
+    Dir.mktmpdir do |dir|
+      input, output = %w[in.png out.png].map { |name| File.join(dir, name) }
+      Tessel::Image.new(400, 300, fill: "#336699").write(input)
+      out = StringIO.new
+      assert_equal 0, Retouch::CLI.run([input, "resize", "300x", "flip", "-o", output, "--verbose"], out:)
+      assert_operator out.string[/^resize (\S+)s$/, 1].to_f, :>, 0
+      small = Tessel.read(output)
+      assert_equal [300, 225], [small.width, small.height]
+    end
+  end
+
+  test "a thumbnail of a large JPEG photo has the size and nearly the pixels of the full way" do
+    omit "needs Tessel 0.6" unless Tessel.respond_to?(:size)
+
+    Dir.mktmpdir do |dir|
+      pixels = Array.new(301 * 403) { |index| [(index % 301) * 255 / 301, (index / 301) * 255 / 403, 128, 255] }
+      image = Tessel::Image.from_rgba(301, 403, pixels.flatten.pack("C*"))
+      image.icc_profile = "#{"\0" * 16}RGB #{"x" * 200}".b
+      upright, turned = %w[upright.jpg turned.jpg].map { |name| File.join(dir, name) }
+      image.write(upright, quality: 95)
+      exif = "Exif\0\0MM\0*".b + [8, 1, 0x112, 3, 1, 6, 0].pack("NnnnNnn")
+      File.binwrite(turned, File.binread(upright).sub("\xFF\xD8".b) { "\xFF\xD8\xFF\xE1".b + [exif.bytesize + 2].pack("n") + exif })
+
+      [upright, turned].product(["40x", "x33", "50x20", "50x20^", "50x20!", "9%", "20%", "900x>", "70x>"]).each do |path, geometry|
+        full = Retouch.open(path).thumbnail(geometry).to_image
+        fast = Retouch.open(path, thumbnail: geometry).to_image
+        assert_equal [full.width, full.height], [fast.width, fast.height], "#{path} #{geometry}"
+        assert_operator full.bytes.bytes.zip(fast.bytes.bytes).map { |a, b| (a - b).abs }.max, :<=, 6, "#{path} #{geometry}"
+        assert_equal image.icc_profile, fast.icc_profile
+      end
+
+      output = File.join(dir, "out.png")
+      assert_equal 0, Retouch::CLI.run([turned, "thumbnail", "40x", "flip", "-o", output, "--verbose"], out: (out = StringIO.new))
+      assert_match(/^thumbnail .*\nflip /, out.string)
+      assert_equal Retouch.open(turned, thumbnail: "40x").flip.to_image.bytes, Tessel.read(output).bytes
+      sheet = Retouch.montage([upright, turned], tile: "20%", cols: 1).to_image
+      assert_equal [81, 141], [sheet.width, sheet.height]
+
+      File.binwrite(output, "\xFF\xD8\xFF".b)
+      assert_equal 1, Retouch::CLI.run([output, "thumbnail", "40x", "-o", File.join(dir, "no.png")], out:, err: StringIO.new)
     end
   end
 

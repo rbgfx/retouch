@@ -23,8 +23,10 @@ require_relative "retouch/cli"
 module Retouch
   class Error < StandardError; end
 
-  def self.open(path)
-    Pipeline.new(ImageIO.read(path))
+  # With thumbnail:, such as "320x240", the image is a thumbnail of the file. This is faster than
+  # open(path).thumbnail("320x240") for a large JPEG photo.
+  def self.open(path, thumbnail: nil)
+    Pipeline.new(thumbnail ? ImageIO.thumbnail(path, thumbnail) : ImageIO.read(path))
   end
 
   def self.from_image(image)
