@@ -220,7 +220,7 @@ module Retouch
     end
     private_class_method :fill_gradient
 
-    def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4, width: nil, align: nil, antialias: true)
+    def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4, width: nil, align: nil, antialias: true, outline: nil, outline_width: nil)
       begin
         require "glyphic"
       rescue LoadError => e
@@ -232,11 +232,22 @@ module Retouch
       font_object = font ? Glyphic.load(font, size:, antialias:) : Glyphic.default
       warn_of_missing_characters(font_object, String(string))
       scale = font ? 1.0 : size.to_f / font_object.line_height
-      color = Tessel::Color.pack(color).bytes
+      style = { color: Tessel::Color.pack(color).bytes }
+      edge = 0
+      raise ArgumentError, "outline width needs a color for the outline" if outline_width && !outline
+
+      if outline
+        outline_width ||= [size / 12, 1].max
+        raise Error, "outline of text requires glyphic >= 0.2.0" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
+        raise ArgumentError, "outline width must be positive" unless Integer(outline_width).positive?
+
+        edge = [(Integer(outline_width) / scale).round, 1].max
+        style.update(outline: Tessel::Color.pack(outline).bytes, outline_width: edge)
+      end
       rendered = if width || align
-                   text_box(font_object, String(string), width && (Integer(width) / scale), align || text_align(at), color)
+                   text_box(font_object, String(string), width && (Integer(width) / scale), align || text_align(at), edge, style)
                  else
-                   font_object.render(String(string), color:)
+                   font_object.render(String(string), padding: edge, **style)
                  end
       rendered = rendered.scale_nearest([(rendered.width * scale).round, 1].max, [(rendered.height * scale).round, 1].max) if scale != 1
       text_width = rendered.width
@@ -249,8 +260,8 @@ module Retouch
         x += padding
         y += padding
       else
-        x = Integer(x)
-        y = Integer(y)
+        x = Integer(x) - (edge * scale).round
+        y = Integer(y) - (edge * scale).round
       end
       output = image.dup
       output.fill_rect(x - padding, y - padding, text_width + (padding * 2), text_height + (padding * 2), background, blend: :alpha) if background
@@ -277,7 +288,7 @@ module Retouch
     private_class_method :text_align
 
     # A word that is wider than the width makes the box wider.
-    def text_box(font, string, width, align, color)
+    def text_box(font, string, width, align, edge, style)
       raise Error, "width and align of text require glyphic >= 0.2.0" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
 
       align = align.to_sym
@@ -286,7 +297,7 @@ module Retouch
 
       width = [width&.floor, font.measure(string, width: width&.floor).first].compact.max
       height = font.measure(string, width:).last
-      Tessel::Image.new(width, height).tap { |box| font.draw_text_box(box, x: 0, y: 0, width:, text: string, color:, align:) }
+      Tessel::Image.new(width + (edge * 2), height + (edge * 2)).tap { |box| font.draw_text_box(box, x: edge, y: edge, width:, text: string, align:, **style) }
     end
     private_class_method :text_box
 

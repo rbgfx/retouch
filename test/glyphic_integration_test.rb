@@ -54,6 +54,27 @@ class GlyphicIntegrationTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { draw.call(align: :top) }
   end
 
+  test "text has an outline around the letters, which stay in place" do
+    require "glyphic"
+    omit "glyphic >= 0.2.0 is required" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
+
+    source = Tessel::Image.new(120, 60)
+    draw = ->(**options) { Retouch::Operations.text(source, "HHHH HH", size: 18, color: "#fff", **options) }
+    pixels = ->(image, color) { image.bytes.unpack("N*").each_index.select { |index| image.bytes.unpack1("N", offset: index * 4) == color } }
+    [{ x: 20, y: 20 }, { x: 20, y: 10, width: 60 }].each do |place|
+      outlined = draw.call(**place, outline: "#ff0000")
+      assert_equal pixels.call(draw.call(**place), 0xffffffff), pixels.call(outlined, 0xffffffff)
+      assert_operator pixels.call(outlined, 0xff0000ff).length, :>, 50
+    end
+    # The outline stays inside of the image, too.
+    assert_equal 0, line_edges(draw.call(at: :south_west, padding: 0, outline: "#ff0000")).first.first
+    assert_operator pixels.call(draw.call(x: 20, y: 20, outline: "#f00", outline_width: 4), 0xff0000ff).length, :>, pixels.call(draw.call(x: 20, y: 20, outline: "#f00"), 0xff0000ff).length
+
+    assert_equal draw.call(at: :center, outline: "#f00", outline_width: 2).bytes, run_text("--at", "center", "--outline", "#f00", "--outline-width", "2", source).bytes
+    assert_raise(ArgumentError) { draw.call(outline: "#f00", outline_width: 0) }
+    assert_raise(ArgumentError) { draw.call(outline_width: 2) }
+  end
+
   test "text in a font file has smooth edges unless antialias is off" do
     require "glyphic"
     omit "glyphic >= 0.2.0 is required" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
