@@ -31,6 +31,7 @@ module Retouch
     def self.normalize: (untyped image, ?clip: Numeric) -> untyped
     def self.threshold: (untyped image, ?Numeric? level) -> untyped
     def self.saturate: (untyped image, Numeric factor) -> untyped
+    def self.hue: (untyped image, Numeric degrees) -> untyped
     def self.tint: (untyped image, String color, ?amount: Numeric) -> untyped
     def self.opacity: (untyped image, Numeric amount) -> untyped
     def self.transparent: (untyped image, String color, ?fuzz: Integer) -> untyped
@@ -77,6 +78,7 @@ module Retouch
     def normalize: (**untyped options) -> Pipeline
     def threshold: (?Numeric? level) -> Pipeline
     def saturate: (Numeric factor) -> Pipeline
+    def hue: (Numeric degrees) -> Pipeline
     def tint: (String color, **untyped options) -> Pipeline
     def opacity: (Numeric amount) -> Pipeline
     def transparent: (String color, **untyped options) -> Pipeline

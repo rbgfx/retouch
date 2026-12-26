@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Turn all colors along the color circle with `hue`, for example `retouch icon.png hue 120 -o green.png`.
+
 ## [0.8.0] - 2026-12-26
 
 - Add `threshold`, which turns a scan into black and white. It finds the level between ink and paper itself.

@@ -7,7 +7,7 @@ module Retouch
   class CLI
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
-      grayscale invert brightness contrast gamma levels normalize threshold saturate tint opacity transparent quantize
+      grayscale invert brightness contrast gamma levels normalize threshold saturate hue tint opacity transparent quantize
       blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow
       montage append spritesheet animate diff
     ].freeze
@@ -28,6 +28,7 @@ module Retouch
       "normalize" => "[--clip SHARE]",
       "threshold" => "[0..255]",
       "saturate" => "FACTOR",
+      "hue" => "DEGREES",
       "tint" => "COLOR [--amount 0..1]",
       "opacity" => "0..1",
       "transparent" => "COLOR [--fuzz 0..255]",
@@ -150,7 +151,7 @@ module Retouch
                         when "extend" then [[Integer(required(tokens, name)), Integer(required(tokens, name))], read_options(tokens, color: :color, gravity: :symbol)]
                         when "border" then [[Integer(required(tokens, name)), optional_color(tokens) || "#000000"], {}]
                         when "trim" then [[], read_options(tokens, fuzz: :integer, color: :color)]
-                        when "brightness", "contrast", "gamma", "saturate", "opacity" then [[Float(required(tokens, name))], {}]
+                        when "brightness", "contrast", "gamma", "saturate", "hue", "opacity" then [[Float(required(tokens, name))], {}]
                         when "levels" then [[Float(required(tokens, "black")), Float(required(tokens, "white"))], read_options(tokens, gamma: :float)]
                         when "normalize" then [[], read_options(tokens, clip: :float)]
                         when "threshold" then [tokens.first&.match?(/\A\d/) ? [Float(tokens.shift)] : [], {}]
