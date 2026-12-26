@@ -226,6 +226,28 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal "retouch: No such file or directory - missing.png\n", err.string
   end
 
+  test "CLI reads the standard input and writes a PNG to the standard output" do
+    png = Tessel::PNG.encode(sample_image)
+    run = lambda do |*arguments, data|
+      out = StringIO.new
+      err = StringIO.new
+      status = Retouch::CLI.run(arguments, out:, err:, input: StringIO.new(data))
+      [status, out.string.b, err.string]
+    end
+
+    status, bytes, = run.call("-", "resize", "4x4!", "-o", "-", png)
+    assert_equal [0, 4, 4], [status, Tessel::PNG.decode(bytes).width, Tessel::PNG.decode(bytes).height]
+    Dir.mktmpdir do |dir|
+      file = File.join(dir, "file.png")
+      assert_equal [0, "#{file}\n", ""], run.call("-", "flip", "-o", file, png)
+      status, bytes, = run.call(file, "-", "append", "-o", "-", png)
+      assert_equal [0, sample_image.height * 2], [status, Tessel::PNG.decode(bytes).height]
+    end
+    status, bytes, message = run.call("-", "flip", "-o", "-", "no image")
+    assert_equal [1, ""], [status, bytes]
+    assert_match(/unsupported image format for the standard input/, message)
+  end
+
   test "CLI transforms one image, reports info, and validates output rules" do
     Dir.mktmpdir do |dir|
       input = File.join(dir, "input.png")

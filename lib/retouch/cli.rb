@@ -3,6 +3,7 @@
 require "etc"
 require "json"
 require "optparse"
+require "tmpdir"
 
 module Retouch
   class CLI
@@ -55,8 +56,8 @@ module Retouch
       "diff" => "[--threshold 0..255] [--color COLOR]"
     }.freeze
 
-    def self.run(argv, out: $stdout, err: $stderr)
-      new(argv, out:, err:).run
+    def self.run(argv, out: $stdout, err: $stderr, input: $stdin)
+      new(argv, out:, err:, input:).run
     rescue ArgumentError, OptionParser::ParseError => e
       err.puts("retouch: #{explain(e)}")
       2
@@ -67,10 +68,11 @@ module Retouch
       error.message.sub(/\Ainvalid value for (Integer|Float)\(\): /) { Regexp.last_match(1) == "Integer" ? "not a whole number: " : "not a number: " }
     end
 
-    def initialize(argv, out:, err:)
+    def initialize(argv, out:, err:, input: $stdin)
       @args = argv.dup
       @out = out
       @err = err
+      @in = input
       @options = { level: 6, jobs: Etc.nprocessors.clamp(1, 8), loop: true }
       read_global_options
       raise ArgumentError, "PNG level must be between 0 and 9" unless @options[:level].between?(0, 9)
@@ -92,7 +94,33 @@ module Retouch
       inputs = @args.shift(operation_at)
       return fail_usage("at least one input file is required") if inputs.empty?
       return fail_usage("an output path with -o is required") unless @options[:output]
+      return with_pipes(inputs) { |files| edit(files) } if [*inputs, @options[:output]].include?("-")
 
+      edit(inputs)
+    rescue StandardError => e
+      @err.puts("retouch: #{e.message.sub(/ @ \w+(?= - )/, "")}")
+      @err.puts(e.backtrace.first) if @options[:verbose]
+      1
+    end
+
+    private
+
+    # Lets - stand for the standard input among the inputs, and for a PNG on the standard output after -o.
+    def with_pipes(inputs)
+      Dir.mktmpdir do |directory|
+        source, result = %w[stdin stdout.png].map { |name| File.join(directory, name) }
+        File.binwrite(source, @in.binmode.read) if inputs.include?("-")
+        to_pipe = @options[:output] == "-"
+        @options.update(output: result, quiet: true) if to_pipe
+        status = yield(inputs.map { |input| input == "-" ? source : input })
+        @out.binmode.write(File.binread(result)) if to_pipe && File.file?(result)
+        status
+      rescue Error => e
+        raise Error, e.message.gsub(source, "the standard input")
+      end
+    end
+
+    def edit(inputs)
       operation = @args.first
       @options[:output] = Batch.template(@options[:output]) unless MULTI_IMAGE_OPERATIONS.include?(operation)
       ImageIO.check_output(@options[:output]) unless operation == "animate" || File.extname(@options[:output]).include?("{")
@@ -106,13 +134,7 @@ module Retouch
       else
         image_command(inputs, parsed)
       end
-    rescue StandardError => e
-      @err.puts("retouch: #{e.message.sub(/ @ \w+(?= - )/, "")}")
-      @err.puts(e.backtrace.first) if @options[:verbose]
-      1
     end
-
-    private
 
     def read_global_options
       remaining = []
@@ -374,6 +396,7 @@ module Retouch
 
         Usage: retouch INPUT [INPUT ...] OPERATION [ARGUMENTS] -o OUTPUT
                retouch 'INPUTS/*.png' OPERATION [ARGUMENTS] [OPERATION ...] -o FOLDER/
+               retouch INPUT OPERATION [ARGUMENTS] -o - | ...    # - is the standard input or output
                retouch info INPUT
                retouch help OPERATION
                retouch --version

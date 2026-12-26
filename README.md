@@ -193,6 +193,13 @@ retouch expected.png actual.png diff -o diff.png
 retouch info screen.png
 ```
 
+`-` stands for the standard input, and after `-o` for a PNG on the standard output:
+
+```sh
+curl -s https://example.com/photo.jpg | retouch - resize 640x sharpen 1 -o photo.png
+retouch screen.png crop 320x200+40+20 -o - | termvas view -
+```
+
 Run the same operations on many files by naming a folder that ends in `/`. It is created when it is missing, and each output keeps the name of its input. The command works on up to eight files at a time, one for each processor, and `--jobs` changes that number. Name a folder, or quote a glob to let Retouch expand it. The images follow the numbers in their names, so `frame10.png` comes after `frame9.png`:
 
 ```sh
