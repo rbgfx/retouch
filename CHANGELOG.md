@@ -18,6 +18,7 @@ All notable changes to Retouch are recorded here.
 - Clear a color of a photo with `transparent` in about a third of the time.
 - Raise an error for a wrong argument or option, such as `blur(4, regoin: "9x9")`, where the operation is called and with the options that exist. It appeared only in `save`.
 - Name the valid values when an option has an unknown one, and the closest operation when a name is misspelled.
+- End without a list of running methods when Ctrl-C stops the command.
 
 ## [0.8.0] - 2026-12-26
 

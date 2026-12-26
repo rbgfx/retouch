@@ -70,6 +70,7 @@ module Retouch
         FileUtils.mkdir_p(File.dirname(output)) unless File.dirname(output) == "."
         if worker_count > 1
           children << Process.fork do
+            trap("INT") { exit! 130 }
             yield input, output
             exit! 0
           rescue StandardError => e
