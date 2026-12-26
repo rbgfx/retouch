@@ -4,8 +4,8 @@ module Retouch
   class Pipeline
     OPERATIONS = %i[
       resize thumbnail crop flip flop rotate pad extend border trim
-      grayscale invert brightness contrast gamma levels normalize threshold saturate hue tint opacity transparent quantize
-      blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow background
+      grayscale invert brightness contrast gamma levels normalize threshold saturate hue sepia tint opacity transparent quantize
+      blur sharpen pixelate spotlight overlay watermark text rect ellipse arrow round shadow background
     ].freeze
 
     # Ruby can be started without did_you_mean.

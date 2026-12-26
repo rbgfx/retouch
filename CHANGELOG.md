@@ -4,6 +4,8 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Draw circles and ovals with `ellipse`, for example around a button in a screenshot.
+- Give a photo the brown colors of old prints with `sepia`.
 - Turn all colors along the color circle with `hue`, for example `retouch icon.png hue 120 -o green.png`.
 - Fill what is transparent with a color or a gradient, as in `retouch window.png round 12 shadow 16 pad 32 background '#7c3aed' '#06b6d4' -o framed.png`.
 - Take a folder in place of a list of files, as in `retouch photos/ resize 50% -o small/` and `Retouch.montage("photos")`.

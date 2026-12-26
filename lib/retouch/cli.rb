@@ -7,8 +7,8 @@ module Retouch
   class CLI
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
-      grayscale invert brightness contrast gamma levels normalize threshold saturate hue tint opacity transparent quantize
-      blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow background
+      grayscale invert brightness contrast gamma levels normalize threshold saturate hue sepia tint opacity transparent quantize
+      blur sharpen pixelate spotlight overlay watermark text rect ellipse arrow round shadow background
       montage append spritesheet animate diff
     ].freeze
     MULTI_IMAGE_OPERATIONS = %w[montage append spritesheet animate diff].freeze
@@ -29,6 +29,7 @@ module Retouch
       "threshold" => "[0..255]",
       "saturate" => "FACTOR",
       "hue" => "DEGREES",
+      "sepia" => "[--amount 0..1]",
       "tint" => "COLOR [--amount 0..1]",
       "opacity" => "0..1",
       "transparent" => "COLOR [--fuzz 0..255]",
@@ -41,6 +42,7 @@ module Retouch
       "watermark" => "IMAGE [composite options]",
       "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE] [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right] [--no-antialias]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
+      "ellipse" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
       "round" => "RADIUS",
       "shadow" => "SIGMA [--color COLOR] [--x PIXELS] [--y PIXELS]",
@@ -156,6 +158,7 @@ module Retouch
                         when "levels" then [[Float(required(tokens, "black")), Float(required(tokens, "white"))], read_options(tokens, gamma: :float)]
                         when "normalize" then [[], read_options(tokens, clip: :float)]
                         when "threshold" then [tokens.first&.match?(/\A\d/) ? [Float(tokens.shift)] : [], {}]
+                        when "sepia" then [[], read_options(tokens, amount: :float)]
                         when "tint" then [[required(tokens, "color")], read_options(tokens, amount: :float)]
                         when "transparent" then [[required(tokens, "color")], read_options(tokens, fuzz: :integer)]
                         when "quantize" then [[], read_options(tokens, colors: :integer, dither: :symbol)]
@@ -173,7 +176,7 @@ module Retouch
                           options = read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :string, color: :color, background: :color, padding: :integer, width: :integer, align: :symbol, no_antialias: :flag)
                           options[:antialias] = false if options.delete(:no_antialias)
                           [[string], options]
-                        when "rect"
+                        when "rect", "ellipse"
                           [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), optional_color(tokens) || "#ffffff"], read_options(tokens, fill: :flag, line_width: :integer)]
                         when "arrow"
                           [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), optional_color(tokens) || "#ffffff"], read_options(tokens, width: :integer, head: :float)]
