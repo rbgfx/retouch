@@ -307,6 +307,18 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.gamma(image, 0) }
   end
 
+  test "hue turns colors and keeps grays, lightness, and alpha" do
+    colors = [[255, 0, 0, 255], [200, 100, 50, 128], [90, 90, 90, 255], [0, 40, 255, 255], [10, 200, 190, 0]]
+    image = Tessel::Image.from_rgba(5, 1, colors.flatten.pack("C*"))
+    pixels = ->(degrees) { Array.new(5) { |x| Retouch::Operations.hue(image, degrees)[x, 0] } }
+
+    assert_equal [[0, 255, 0, 255], [50, 200, 100, 128], [90, 90, 90, 255], [255, 0, 40, 255], [190, 10, 200, 0]], pixels.call(120)
+    assert_equal [255, 255, 0, 255], pixels.call(60).first
+    assert_equal pixels.call(-120), pixels.call(240)
+    [0, 360, -720].each { |degrees| assert_equal colors, pixels.call(degrees) }
+    [nil, Float::NAN].each { |degrees| assert_raise(ArgumentError) { Retouch::Operations.hue(image, degrees) } }
+  end
+
   test "levels map black and white to the full range" do
     image = pixels([10, 60, 200, 90], [30, 110, 250, 255])
 
@@ -604,7 +616,7 @@ class RetouchTest < Test::Unit::TestCase
     examples = {
       "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
-      "levels" => %w[10 200], "saturate" => %w[1.5], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
+      "levels" => %w[10 200], "saturate" => %w[1.5], "hue" => %w[-90], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
       "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1]
     }
     Dir.mktmpdir do |dir|

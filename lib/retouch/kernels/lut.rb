@@ -36,6 +36,10 @@ module Retouch
               ((gray + ((green - gray) * number)).round.clamp(0, 255) << 8) |
               (gray + ((blue - gray) * number)).round.clamp(0, 255)
           end
+        when :hue
+          raise ArgumentError, "hue needs an angle in degrees" unless number
+
+          map_pixels(image) { |red, green, blue| turn_hue(red, green, blue, number / 60) }
         when :tint
           raise ArgumentError, "tint amount must be between 0 and 1" unless amount.is_a?(Numeric) && amount.finite? && amount.between?(0, 1)
 
@@ -59,6 +63,30 @@ module Retouch
 
         map_channels(image, Array.new(256) { |channel| (255 * (((channel - black) / (white - black).to_f).clamp(0.0, 1.0)**(1.0 / gamma))).round })
       end
+
+      # Moves a color along the color circle, which has six sectors from red over green and blue back to red.
+      # The largest and the smallest channel keep their values, and with them the lightness.
+      def turn_hue(red, green, blue, turn)
+        low, high = [red, green, blue].minmax
+        range = high - low
+        return (red << 16) | (green << 8) | blue if range.zero?
+
+        sector = if high == red then (green - blue).fdiv(range)
+                 elsif high == green then (blue - red).fdiv(range) + 2
+                 else (red - green).fdiv(range) + 4
+                 end
+        sector = (sector + turn) % 6
+        middle = (low + (range * (1 - ((sector % 2) - 1).abs))).round
+        case sector.floor
+        when 0 then (high << 16) | (middle << 8) | low
+        when 1 then (middle << 16) | (high << 8) | low
+        when 2 then (low << 16) | (high << 8) | middle
+        when 3 then (low << 16) | (middle << 8) | high
+        when 4 then (middle << 16) | (low << 8) | high
+        else (high << 16) | (low << 8) | middle
+        end
+      end
+      private_class_method :turn_hue
 
       def map_channels(image, red_lut, green_lut = red_lut, blue_lut = red_lut)
         map_pixels(image) { |red, green, blue| (red_lut[red] << 16) | (green_lut[green] << 8) | blue_lut[blue] }

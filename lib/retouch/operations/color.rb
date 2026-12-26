@@ -4,7 +4,7 @@ module Retouch
   module Operations
     module_function
 
-    %i[grayscale invert brightness contrast gamma saturate opacity].each do |operation|
+    %i[grayscale invert brightness contrast gamma saturate hue opacity].each do |operation|
       define_method(operation) do |image, value = nil|
         Kernels::LUT.apply(image, operation, value)
       end

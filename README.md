@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -66,7 +66,7 @@ Retouch.open("screen.png")
   .save("pointed.png")
 ```
 
-`brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.
+`brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `hue` turns all colors by an angle in degrees and keeps their lightness, so `hue(120)` makes red things green. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.
 
 Scans, dim photos, and washed-out screenshots often use only a part of the range from black to white. `normalize` finds that part and stretches it. It ignores the darkest and lightest 0.1% of the channel values, so that a few stray pixels do not count. `clip:` sets another share, and `clip: 0` ignores none. `levels(black, white)` stretches the levels that you name, and `gamma:` above 1 brightens the tones between them:
 
