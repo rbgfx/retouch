@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, `shadow`, and `background`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `round`, `shadow`, and `background`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -57,7 +57,7 @@ Retouch.from_image(Tessel::Image.new(1200, 630, fill: "#101827"))
   .save("card.png")
 ```
 
-Point at something with a thick outline and an arrow:
+Point at something with a thick outline and an arrow. `ellipse` takes the same values as `rect` and draws a circle or an oval inside of that area:
 
 ```ruby
 Retouch.open("screen.png")

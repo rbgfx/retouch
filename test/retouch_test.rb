@@ -650,12 +650,37 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal 2, Retouch::Operations.rotate(Tessel::Image.new(1, 1), 45).width
   end
 
+  test "ellipses fill their area with smooth edges" do
+    black = Tessel::Image.new(40, 30, fill: "#000000")
+    levels = ->(image) { image.bytes.unpack("N*").map { |pixel| pixel >> 24 }.each_slice(40).to_a }
+    full = levels.call(Retouch::Operations.ellipse(black, 5, 4, 30, 20, "#ffffff", fill: true))
+    ring = levels.call(Retouch::Operations.ellipse(black, 5, 4, 30, 20, "#ffffff", line_width: 3))
+
+    assert_in_delta Math::PI * 15 * 10, full.flatten.sum / 255.0, 1
+    assert_in_delta Math::PI * ((15 * 10) - (12 * 7)), ring.flatten.sum / 255.0, 1
+    assert_equal [255, 0, 0, 255], [ring[14][6], ring[14][20], ring[3][20], ring[5][20]]
+    turned = full[4..23].reverse.map { |row| [*row[0, 5], *row[5, 30].reverse, *row[35, 5]] }
+    assert_equal full[4..23], turned
+    # Outside of the image, nothing is drawn.
+    assert_equal black.bytes, Retouch::Operations.ellipse(black, 100, -90, 30, 20, "#ffffff").bytes
+    assert_raise(ArgumentError) { Retouch::Operations.ellipse(black, 0, 0, 0, 5) }
+    assert_raise(ArgumentError) { Retouch::Operations.ellipse(black, 0, 0, 5, 5, line_width: 0) }
+  end
+
+  test "sepia gives the colors of CSS and keeps alpha" do
+    image = Tessel::Image.from_rgba(3, 1, [255, 255, 255, 255, 200, 40, 90, 128, 0, 0, 0, 0].pack("C*"))
+    assert_equal [255, 255, 239, 255, 126, 112, 88, 128, 0, 0, 0, 0], Retouch::Operations.sepia(image).bytes.bytes
+    assert_equal image.bytes, Retouch::Operations.sepia(image, amount: 0).bytes
+    assert_raise(ArgumentError) { Retouch::Operations.sepia(image, amount: 2) }
+  end
+
   test "the command runs every operation for one image" do
     examples = {
       "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
       "levels" => %w[10 200], "saturate" => %w[1.5], "hue" => %w[-90], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
-      "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1], "background" => %w[#ff0000 #0000ff --angle 45]
+      "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill],
+      "sepia" => %w[--amount 0.5], "ellipse" => %w[1 1 6 6 #ff0000 --line-width 2], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1], "background" => %w[#ff0000 #0000ff --angle 45]
     }
     Dir.mktmpdir do |dir|
       input, output = %w[in.png out.png].map { |name| File.join(dir, name) }

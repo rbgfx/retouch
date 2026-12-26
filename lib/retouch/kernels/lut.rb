@@ -3,6 +3,10 @@
 module Retouch
   module Kernels
     module LUT
+      # The colors of sepia() in CSS: the share of red, green, and blue in each channel.
+      SEPIA = [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]].freeze
+      private_constant :SEPIA
+
       module_function
 
       def apply(image, operation, value = nil, amount: 1.0)
@@ -47,6 +51,15 @@ module Retouch
             Array.new(256) { |channel| ((channel * (1 - amount)) + (tint * amount)).round }
           end
           map_channels(image, *luts)
+        when :sepia
+          raise ArgumentError, "sepia amount must be between 0 and 1" unless amount.finite? && amount.between?(0, 1)
+
+          a, b, c, d, e, f, g, h, i = SEPIA.each_with_index.flat_map { |row, index| row.each_with_index.map { |weight, channel| (weight * amount) + (index == channel ? 1 - amount : 0) } }
+          map_pixels(image) do |red, green, blue|
+            (((red * a) + (green * b) + (blue * c)).round.clamp(0, 255) << 16) |
+              (((red * d) + (green * e) + (blue * f)).round.clamp(0, 255) << 8) |
+              ((red * g) + (green * h) + (blue * i)).round.clamp(0, 255)
+          end
         when :opacity
           raise ArgumentError, "opacity must be between 0 and 1" unless number&.between?(0, 1)
 

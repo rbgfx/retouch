@@ -63,6 +63,42 @@ module Retouch
       output
     end
 
+    Mask = Struct.new(:width, :height, :bytes)
+    ROW_PARTS = 8
+    private_constant :Mask, :ROW_PARTS
+
+    # The position and the size are those of the rectangle around the ellipse, as for rect.
+    def ellipse(image, x, y, width, height, color = "#ffffff", fill: false, line_width: 1)
+      x, y, width, height, line_width = [x, y, width, height, line_width].map { |value| Integer(value) }
+      raise ArgumentError, "ellipse dimensions must be positive" unless width.positive? && height.positive?
+      raise ArgumentError, "ellipse line width must be positive" unless line_width.positive?
+
+      across = width / 2.0
+      down = height / 2.0
+      edges = [[across, down, 1]]
+      edges << [across - line_width, down - line_width, -1] unless fill || 2 * line_width >= [width, height].min
+      rows = Array.new(height) { |row| ellipse_row(row - down, across, edges, width) }
+      image.dup.blit_mask(Mask.new(width, height, rows.join), x, y, color)
+    end
+
+    # How much of each pixel in a row is inside. Each thin part of the row starts and ends with a part of a pixel.
+    def ellipse_row(top, middle, edges, width)
+      steps = Array.new(width + 2, 0.0)
+      edges.product(Array.new(ROW_PARTS) { |part| top + ((part + 0.5) / ROW_PARTS) }) do |(across, down, sign), distance|
+        next if distance.abs >= down
+
+        half = across * Math.sqrt(1 - ((distance / down)**2))
+        [[middle - half, sign], [middle + half, -sign]].each do |place, change|
+          column = place.floor
+          steps[column] += change * (column + 1 - place)
+          steps[column + 1] += change * (place - column)
+        end
+      end
+      inside = 0.0
+      steps.first(width).map! { |step| ((inside += step) * 255 / ROW_PARTS).round.clamp(0, 255) }.pack("C*")
+    end
+    private_class_method :ellipse_row
+
     def arrow(image, x1, y1, x2, y2, color = "#ffffff", width: 1, head: 8)
       x1, y1, x2, y2 = [x1, y1, x2, y2].map { |value| Integer(value) }
       width = Integer(width)

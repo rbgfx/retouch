@@ -66,6 +66,10 @@ module Retouch
     end
     private_class_method :best_threshold
 
+    def sepia(image, amount: 1.0)
+      Kernels::LUT.apply(image, :sepia, amount: Float(amount))
+    end
+
     def tint(image, color, amount: 1.0)
       Kernels::LUT.apply(image, :tint, color, amount: Float(amount))
     end
