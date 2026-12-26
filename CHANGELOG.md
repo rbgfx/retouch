@@ -2,7 +2,7 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-26
 
 - Add `threshold`, which turns a scan into black and white. It finds the level between ink and paper itself.
 - Make thumbnails and contact sheets of large JPEG photos several times faster. A thumbnail of 320 pixels from a photo of 12 megapixels takes about 1.8 seconds in place of 9. `Retouch.open("photo.jpg", thumbnail: "320x240")` does the same in Ruby. Colors differ by about one level from before. Needs a Tessel newer than 0.5.0.
