@@ -591,6 +591,22 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "a folder stands for its images in the order of their numbers" do
+    Dir.mktmpdir do |dir|
+      %w[f10.png f9.png f1.PNG .hidden.png].each_with_index { |name, index| File.binwrite(File.join(dir, name), Tessel::PNG.encode(Tessel::Image.new(1, 1, fill: [index, 0, 0, 255]))) }
+      File.write(File.join(dir, "notes.txt"), "text")
+      reds = ->(image) { Array.new(image.width) { |x| image[x, 0][0] } }
+
+      assert_equal [2, 1, 0], reds.call(Retouch.append(dir, direction: :horizontal).to_image)
+      assert_equal [1, 0], reds.call(Retouch.append(File.join(dir, "f{10,9}.png"), direction: :horizontal).to_image)
+      out = StringIO.new
+      assert_equal 0, Retouch::CLI.run([dir, "invert", "-o", File.join(dir, "out", "{index}-{name}.png")], out:, err: StringIO.new)
+      assert_equal %w[0-f1.png 1-f9.png 2-f10.png], out.string.lines.map { |line| File.basename(line.chomp) }
+      assert_equal 0, Retouch::CLI.run([dir, "invert", "-o", File.join(dir, "same/")], out: StringIO.new, err: StringIO.new)
+      assert_equal %w[f1.PNG f10.png f9.png], Dir.children(File.join(dir, "same")).sort
+    end
+  end
+
   test "rotation keeps the area, the colors, and the transparent parts of an image" do
     square = Tessel::Image.new(40, 30, fill: "#c86432")
     [10, 45, 137.5, -30].each do |angle|
