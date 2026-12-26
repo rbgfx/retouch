@@ -206,7 +206,7 @@ Global options include `--dry-run`, `--verbose`, `--quiet`, `--strip`, `--optimi
 - PNG, PPM, and BMP input and output through Tessel, and JPEG with Tessel 0.5.0 or newer.
 - GIF input and GIF/APNG output through optional Flipbook 0.4.0 or newer. `animate` selects GIF or APNG from the output extension; `--fps` and `--delay` are mutually exclusive, and delay is in seconds.
 - Multi-image `diff` compares RGBA channels exactly by default and returns a magenta diff image plus the changed-pixel ratio in the Ruby API.
-- Large photographic images can be slow in pure Ruby: reading a JPEG file of 12 megapixels takes about 7 seconds, or 3 with `ruby --yjit`. WebP and color-managed workflows are not supported.
+- Large photographic images can be slow in pure Ruby: reading a JPEG file of 12 megapixels takes about 7 seconds, or 3 with `ruby --yjit`, which the `retouch` command turns on by itself on Ruby 3.3 or newer. WebP and color-managed workflows are not supported.
 
 On Ruby 4.0.10, blurring an opaque 1920×1080 image took 0.7 seconds of CPU time on an Apple silicon Mac, at σ=3 and at σ=20, with and without YJIT. Rows with transparent pixels take several times longer. Results depend on Ruby and hardware; use `--verbose` to measure your own workload.
 
