@@ -243,7 +243,7 @@ module Retouch
         return fail_usage("batch output must be a folder such as out/ or a template such as {name}.png") if expanded.length > 1 && !@options[:output].include?("{")
 
         outputs = Batch.run(expanded, to: @options[:output], jobs: @options[:jobs], force: @options[:force], dry_run: @options[:dry_run]) do |input, output|
-          apply_operations(Retouch.open(input), operations).save(output, **save_options)
+          process(input, operations).save(output, **save_options)
         end
         outputs.each { |path| announce(path) } if @options[:dry_run] || !@options[:quiet]
         return 0
@@ -254,7 +254,7 @@ module Retouch
       raise Error, "input file does not exist: #{expanded.first}" unless File.file?(expanded.first)
       raise Error, "refusing to overwrite #{output}; use --force" if File.exist?(output) && !@options[:force]
 
-      result = apply_operations(Retouch.open(expanded.first), operations)
+      result = process(expanded.first, operations)
       FileUtils.mkdir_p(File.dirname(output)) unless File.dirname(output) == "."
       result.save(output, **save_options)
       announce(output)
@@ -300,15 +300,26 @@ module Retouch
       @options.slice(:level, :strip, :optimize, :quality)
     end
 
+    def process(path, operations)
+      name, (geometry,), options = operations.first
+      return apply_operations(Retouch.open(path), operations) unless name == "thumbnail"
+
+      image = measure(name) { ImageIO.thumbnail(path, geometry, **options) }
+      apply_operations(Retouch.from_image(image), operations.drop(1))
+    end
+
+    def measure(name)
+      return yield unless @options[:verbose]
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      yield.tap { announce(format("%<name>s %<elapsed>.3fs", name:, elapsed: Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)) }
+    end
+
     def apply_operations(pipeline, operations)
       operations.reduce(pipeline) do |current, (name, args, options)|
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC) if @options[:verbose]
         result = current.public_send(name, *args, **options)
-        if started
-          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-          announce(format("%<operation>s %<elapsed>.3fs", operation: name, elapsed:))
-        end
-        result
+        # A pipeline does its work only when somebody asks for the image.
+        @options[:verbose] ? Retouch.from_image(measure(name) { result.to_image }) : result
       end
     end
 

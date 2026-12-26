@@ -89,7 +89,7 @@ module Retouch
 
       load = lambda do |source|
         image = case source
-                when String then ImageIO.read(source)
+                when String then next tile ? ImageIO.thumbnail(source, tile) : ImageIO.read(source)
                 when Pipeline then source.to_image
                 else source
                 end

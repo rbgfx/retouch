@@ -26,6 +26,27 @@ module Retouch
       raise Error, "unsupported image format for #{path}: #{e.message}", cause: e
     end
 
+    # Reads a large JPEG file at a part of its size, but at least twice as large as the thumbnail, so
+    # that the resize still smooths it. The thumbnail is as large as one of the whole photo.
+    def thumbnail(path, geometry, **options)
+      geometry = Geometry.parse(geometry)
+      if options[:filter] != :nearest && Tessel.respond_to?(:size) && File.binread(path, 3) == "\xFF\xD8\xFF".b
+        size = Tessel.size(path)
+        # The file tells only later whether its photo is on its side, so this is enough for both.
+        sides = geometry.target_size(*size).zip(geometry.target_size(*size.reverse).reverse)
+        photo = Tessel.read(path, min_size: sides.map { |side| side.max * 2 })
+        size = size.reverse if photo.orientation > 4
+        image = photo.upright
+      else
+        image = read(path)
+      end
+      result = Operations.thumbnail(image, geometry, source: size, **options)
+      result.icc_profile = image.icc_profile if image.respond_to?(:icc_profile)
+      result
+    rescue Tessel::UnsupportedError => e
+      raise Error, "unsupported image format for #{path}: #{e.message}", cause: e
+    end
+
     def write(image, path, level: 6, strip: false, optimize: false, quality: 90)
       raise TypeError, "image must be a Tessel::Image" unless image.is_a?(Tessel::Image)
 

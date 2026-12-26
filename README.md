@@ -185,6 +185,12 @@ Use an output template to choose the names or another format:
 retouch 'screens/*.png' thumbnail 320x -o 'thumbs/{name}-{index:03}.png'
 ```
 
+In Ruby, pass the size to `open`. For large JPEG photos, this and the command are several times faster than `open(path).thumbnail`, because Tessel then reads the photo at a part of its size. Needs a Tessel newer than 0.5.0:
+
+```ruby
+Retouch.open("photo.jpg", thumbnail: "320x240").save("photo-small.jpg")
+```
+
 Templates support `{name}`, `{ext}`, `{dir}`, `{index}`, and zero-padded `{index:03}`. Duplicate output paths and accidental overwrites are rejected; use `--force` to replace existing files. Without `Process.fork`, jobs run sequentially. `spritesheet` writes a JSON sidecar with each image's coordinates and packs with a simple maximum-rectangles heuristic.
 
 Geometry accepts `WIDTHxHEIGHT`, `WIDTH` or `WIDTHx`, `xHEIGHT`, percentages, `!` to stretch, `^` to cover, and `>` to shrink only. Crop offsets may be positive or negative. Resize filters are `nearest`, `bilinear`, `bicubic`, and `lanczos3`.
