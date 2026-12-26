@@ -11,7 +11,7 @@ module Retouch
       raise TypeError, "image must be a Tessel::Image" unless image.is_a?(Tessel::Image)
 
       method = name.to_sym
-      raise ArgumentError, "unknown operation: #{name}" unless respond_to?(method)
+      raise ArgumentError, Pipeline.unknown_operation(name) unless respond_to?(method)
 
       public_send(method, image, *arguments, **options)
     end
@@ -150,7 +150,7 @@ module Retouch
 
     def resample(image, width, height, filter)
       filter = filter.to_sym
-      raise ArgumentError, "unknown resize filter: #{filter}" unless %i[nearest bilinear bicubic lanczos3].include?(filter)
+      raise ArgumentError, "unknown resize filter: #{filter}; use nearest, bilinear, bicubic, or lanczos3" unless %i[nearest bilinear bicubic lanczos3].include?(filter)
       return image.scale_nearest(width, height) if filter == :nearest
 
       sums = Kernels::WeightedSum

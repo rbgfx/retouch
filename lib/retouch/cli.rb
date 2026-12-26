@@ -77,7 +77,7 @@ module Retouch
 
       operation_at = @args.index { |token| OPERATIONS.include?(token) }
       misspelled = @args[1...operation_at]&.find { |token| token.match?(/\A[a-z][a-z-]*\z/i) && !File.exist?(token) }
-      return fail_usage("unknown operation: #{misspelled}") if misspelled
+      return fail_usage(Pipeline.unknown_operation(misspelled, OPERATIONS)) if misspelled
       return fail_usage("missing operation") unless operation_at
 
       inputs = @args.shift(operation_at)
@@ -141,7 +141,7 @@ module Retouch
       operations = []
       until tokens.empty?
         name = tokens.shift
-        raise ArgumentError, "unknown operation: #{name}" unless OPERATIONS.include?(name)
+        raise ArgumentError, Pipeline.unknown_operation(name, OPERATIONS) unless OPERATIONS.include?(name)
 
         args, options = case name
                         when "resize", "thumbnail", "crop"
@@ -353,7 +353,7 @@ module Retouch
 
     def help(operation = nil)
       if operation
-        raise ArgumentError, "unknown operation help: #{operation}" unless OPERATIONS.include?(operation)
+        raise ArgumentError, Pipeline.unknown_operation(operation, OPERATIONS) unless OPERATIONS.include?(operation)
 
         @out.puts("retouch INPUTS #{operation} #{OPERATION_USAGE.fetch(operation, "")} -o OUTPUT")
         return 0

@@ -9,6 +9,7 @@ All notable changes to Retouch are recorded here.
 - Sort the files of a glob by the numbers in their names, so that `frame10.png` follows `frame9.png` in an animation. It followed `frame1.png`.
 - Change `brightness`, `contrast`, `gamma`, `levels`, and `invert` of opaque images in about a tenth to a third of the time. `normalize` and `threshold` take about half as long.
 - Blur, sharpen, and resize in 10 to 30% less time.
+- Name the valid values when an option has an unknown one, and the closest operation when a name is misspelled.
 
 ## [0.8.0] - 2026-12-26
 
