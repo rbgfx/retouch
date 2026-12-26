@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "etc"
 require "json"
 require "optparse"
 
@@ -65,7 +66,7 @@ module Retouch
       @args = argv.dup
       @out = out
       @err = err
-      @options = { level: 6, jobs: 1, loop: true }
+      @options = { level: 6, jobs: Etc.nprocessors.clamp(1, 8), loop: true }
       read_global_options
       raise ArgumentError, "PNG level must be between 0 and 9" unless @options[:level].between?(0, 9)
       raise ArgumentError, "JPEG quality must be between 1 and 100" unless @options.fetch(:quality, 90).between?(1, 100)
