@@ -338,7 +338,7 @@ module Retouch
       return process(input, operations).save(output, **save_options) unless ImageIO.animation?(output)
 
       animation = Operations.read_animation(input)
-      frames = animation.frames.map { |frame| apply_operations(Retouch.from_image(frame), operations).to_image }
+      frames = Batch.load_images(animation.frames.map { |frame| apply_operations(Retouch.from_image(frame), operations) }, jobs:)
       Flipbook.write(output, frames, delay: animation.delays, loop: animation.loop, jobs:)
     end
 
