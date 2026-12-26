@@ -79,35 +79,25 @@ module Retouch
         size = rows.first.bytesize
         ones = ((1 << (size * 8)) - 1) / 0xffffffff
         channel = ((1 << ((size + (8 * radius)) * 8)) - 1) / 0xffffffff * 255
-        opaque_kernel = to_integer(opaque_weights.pack("N*"))
-        translucent_kernel = to_integer(translucent_weights.flat_map { |weight| [0, 0, 0, weight] }.pack("Q>*"))
+        opaque_kernel = WeightedSum.to_integer(opaque_weights.pack("N*"))
+        translucent_kernel = WeightedSum.to_integer(translucent_weights.flat_map { |weight| [0, 0, 0, weight] }.pack("Q>*"))
         blurred = Hash.new do |cache, row|
           padded = [row.byteslice(0, 4) * radius, row, row.byteslice(-4, 4) * radius].join
-          pixels = to_integer(padded)
+          pixels = WeightedSum.to_integer(padded)
           cache[row] = if pixels & channel == channel
                          red, green, blue = [24, 16, 8].map do |shift|
                            sums = (((pixels >> shift) & channel) * opaque_kernel) >> (64 * radius)
                            (sums + (ones << (OPAQUE_BITS - 1))) & (ones * 0xff000000)
                          end
-                         to_bytes(red | (green >> 8) | (blue >> 16) | (ones * 255), size)
+                         WeightedSum.to_bytes(red | (green >> 8) | (blue >> 16) | (ones * 255), size)
                        else
-                         sums = to_integer(premultiply(padded).pack("Q>*")) * translucent_kernel
-                         unpremultiply(to_bytes(sums, (padded.bytesize + (8 * radius)) * 8).unpack("Q>#{size}", offset: 64 * radius))
+                         sums = WeightedSum.to_integer(premultiply(padded).pack("Q>*")) * translucent_kernel
+                         unpremultiply(WeightedSum.to_bytes(sums, (padded.bytesize + (8 * radius)) * 8).unpack("Q>#{size}", offset: 64 * radius))
                        end
         end
         rows.map { |row| blurred[row] }
       end
       private_class_method :blur_rows
-
-      def to_integer(bytes)
-        bytes.unpack1("H*").to_i(16)
-      end
-      private_class_method :to_integer
-
-      def to_bytes(integer, size)
-        [integer.to_s(16).rjust(size * 2, "0")].pack("H*")
-      end
-      private_class_method :to_bytes
 
       def premultiply(row)
         row.unpack("C*").each_slice(4).flat_map { |red, green, blue, alpha| [red * alpha, green * alpha, blue * alpha, alpha] }

@@ -8,6 +8,7 @@ All notable changes to Retouch are recorded here.
 - Take a folder in place of a list of files, as in `retouch photos/ resize 50% -o small/` and `Retouch.montage("photos")`.
 - Sort the files of a glob by the numbers in their names, so that `frame10.png` follows `frame9.png` in an animation. It followed `frame1.png`.
 - Change `brightness`, `contrast`, `gamma`, `levels`, and `invert` of opaque images in about a tenth to a third of the time. `normalize` and `threshold` take about half as long.
+- Blur, sharpen, and resize in 10 to 30% less time.
 
 ## [0.8.0] - 2026-12-26
 
