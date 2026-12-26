@@ -26,6 +26,18 @@ module Retouch
         image.bytes.unpack("a#{image.width * 4}" * image.height)
       end
 
+      # Marshal stores an Integer as its bytes, from the lowest one, which is faster than hexadecimal digits.
+      # The type "l" and the count of 16-bit parts before the bytes let it load nothing but an Integer.
+      def to_integer(bytes)
+        Marshal.load("\x04\bl+\x04".b << [bytes.bytesize / 2].pack("V") << bytes.reverse) # rubocop:disable Security/MarshalLoad
+      end
+
+      # Returns the lowest bytes, an even number of at least four. The added bit keeps leading zeros, and Marshal
+      # stores smaller numbers in another way.
+      def to_bytes(integer, size)
+        Marshal.dump(integer | (1 << (size * 8))).byteslice(-size - 2, size).reverse
+      end
+
       def transpose(rows)
         rows.map { |row| row.unpack("N*") }.transpose.map { |column| column.pack("N*") }
       end
@@ -39,7 +51,7 @@ module Retouch
         # A lane holds its rounded channel plus 256.
         start = all_ones * ((256 << bits) + (1 << (bits - 1)))
         split = lambda do |row|
-          pixels = row.unpack1("H*").to_i(16)
+          pixels = to_integer(row)
           COLOR_SHIFTS.each_with_index.sum { |shift, index| ((pixels >> shift) & (ones * 255)) << (plane * index) }
         end
         sums(rows, taps, start, split).map! do |sum|
@@ -48,7 +60,7 @@ module Retouch
           too_large = (sum >> 9) & all_ones
           channels = (sum & (positive * 255)) | (too_large * 255)
           pixels = COLOR_SHIFTS.each_with_index.sum(ones * OPAQUE_ALPHA) { |shift, index| ((channels >> (plane * index)) & (ones * 255)) << shift }
-          [pixels.to_s(16).rjust(plane / 4, "0")].pack("H*").byteslice(-size, size)
+          to_bytes(pixels, plane / 8).byteslice(-size, size)
         end
       end
 
@@ -56,7 +68,7 @@ module Retouch
       def channel_sums(rows, taps, &block)
         start = join([BIAS] * rows.first.bytesize)
         sums(rows, taps, start, block >> method(:join)).map! do |sum|
-          [sum.to_s(16).rjust(rows.first.bytesize * LANE / 4, "0")].pack("H*").unpack("Q>*").map! { |value| value - BIAS }
+          to_bytes(sum, rows.first.bytesize * LANE / 8).unpack("Q>*").map! { |value| value - BIAS }
         end
       end
 
@@ -70,7 +82,7 @@ module Retouch
       private_class_method :sums
 
       def join(values)
-        values.pack("Q>*").unpack1("H*").to_i(16)
+        to_integer(values.pack("Q>*"))
       end
       private_class_method :join
     end
