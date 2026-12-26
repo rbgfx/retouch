@@ -18,7 +18,9 @@ module Retouch
       module_function
 
       def opaque?(image)
-        image.bytes.unpack("N*").all? { |pixel| pixel & 255 == 255 }
+        # The alpha of a little-endian pixel is its highest byte. An image without pixels has no minimum.
+        lowest = image.bytes.unpack("V*").min
+        lowest.nil? || lowest >= 0xff000000
       end
 
       def rows(image)
