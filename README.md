@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, and `shadow`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `arrow`, `round`, `shadow`, and `background`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -109,6 +109,17 @@ Retouch.open("window.png")
 
 `shadow(sigma)` takes the Gaussian sigma of its blur. The options are `color:` with its opacity (default `#00000080`) and the offset `x:` and `y:` in pixels. `y:` is half of sigma by default, so the light comes from above.
 
+`background` fills everything that is transparent. Two colors make a gradient, which suits a screenshot on a web page. `angle:` works as in CSS: 180, the default, goes from top to bottom, and 90 from left to right:
+
+```ruby
+Retouch.open("window.png")
+  .round(12)
+  .shadow(16)
+  .pad(32)
+  .background("#7c3aed", "#06b6d4", angle: 135)
+  .save("framed.png")
+```
+
 `transparent` clears every pixel of a color, such as the white background of a logo. `fuzz:` also clears similar colors, up to that difference in each channel:
 
 ```ruby
@@ -160,6 +171,7 @@ retouch blank.png text "A long title" --at center --width 1040 --size 64 -o card
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
 retouch screen.png spotlight 320x48+40+60 --amount 0.5 -o look.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
+retouch window.png round 12 shadow 16 pad 32 background '#7c3aed' '#06b6d4' --angle 135 -o framed.png
 retouch logo.png transparent '#ffffff' --fuzz 12 trim -o logo-clear.png
 retouch 'screens/*.png' quantize --colors 256 --optimize -o published/
 retouch base.png overlay logo.png --gravity south-east --margin 16 --opacity 0.8 -o marked.png

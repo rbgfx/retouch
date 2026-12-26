@@ -125,6 +125,31 @@ module Retouch
       output.blit(image, left, top)
     end
 
+    # Fills what is transparent. Two colors blend along the angle, which works as in CSS: 180 goes from top to bottom, 90 from left to right.
+    def background(image, color, second = nil, angle: 180)
+      canvas = Tessel::Image.new(image.width, image.height, fill: color, metadata: image.metadata)
+      fill_gradient(canvas, color, second, Float(angle)) if second
+      canvas.blit(image, 0, 0)
+    end
+
+    def fill_gradient(canvas, first, second, angle)
+      raise ArgumentError, "the angle must be finite" unless angle.finite?
+
+      first, second = [first, second].map { |color| Tessel::Color.pack(color).bytes }
+      steps = 1023
+      ramp = Array.new(steps + 1) { |step| first.zip(second).map { |from, to| (from + ((to - from) * step.fdiv(steps))).round }.pack("C4").unpack1("N") }
+      right = Math.sin(angle * Math::PI / 180).round(12)
+      down = -Math.cos(angle * Math::PI / 180).round(12)
+      scale = steps / ((canvas.width * right.abs) + (canvas.height * down.abs))
+      across = right * scale
+      rows = Array.new(canvas.height) do |y|
+        start = (steps / 2.0) + ((y + 0.5 - (canvas.height / 2.0)) * down * scale) + ((0.5 - (canvas.width / 2.0)) * across)
+        across.zero? ? [ramp[start.round]] * canvas.width : Array.new(canvas.width) { |x| ramp[(start + (x * across)).round] }
+      end
+      canvas.blit(Tessel::Image.from_rgba(canvas.width, canvas.height, rows.flatten.pack("N*")), 0, 0, blend: :copy)
+    end
+    private_class_method :fill_gradient
+
     def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4, width: nil, align: nil, antialias: true)
       begin
         require "glyphic"

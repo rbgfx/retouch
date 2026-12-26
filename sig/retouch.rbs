@@ -47,6 +47,7 @@ module Retouch
     def self.arrow: (untyped image, Integer x1, Integer y1, Integer x2, Integer y2, ?String color, ?width: Integer, ?head: Numeric) -> untyped
     def self.round: (untyped image, Integer radius) -> untyped
     def self.shadow: (untyped image, Numeric sigma, ?color: String, ?x: Integer, ?y: Integer?) -> untyped
+    def self.background: (untyped image, String color, ?String? second, ?angle: Numeric) -> untyped
     def self.append: (Array[untyped] images, ?direction: Symbol, ?gap: Integer, ?background: untyped) -> untyped
     def self.montage: (Array[untyped] images, ?columns: Integer?, ?cols: Integer?, ?gap: Integer, ?background: untyped, ?labels: bool | Array[String]?, ?tile: (String | Geometry)?) -> untyped
     def self.spritesheet: (Array[untyped] images, ?max_width: Integer, ?gap: Integer, ?background: untyped) -> [untyped, Array[Hash[Symbol, Integer]]]
@@ -94,6 +95,7 @@ module Retouch
     def arrow: (Integer x1, Integer y1, Integer x2, Integer y2, ?String color, **untyped options) -> Pipeline
     def round: (Integer radius) -> Pipeline
     def shadow: (Numeric sigma, **untyped options) -> Pipeline
+    def background: (String color, ?String? second, **untyped options) -> Pipeline
   end
 
   def self.open: (String path) -> Pipeline

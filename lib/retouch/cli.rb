@@ -8,7 +8,7 @@ module Retouch
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
       grayscale invert brightness contrast gamma levels normalize threshold saturate hue tint opacity transparent quantize
-      blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow
+      blur sharpen pixelate spotlight overlay watermark text rect arrow round shadow background
       montage append spritesheet animate diff
     ].freeze
     MULTI_IMAGE_OPERATIONS = %w[montage append spritesheet animate diff].freeze
@@ -44,6 +44,7 @@ module Retouch
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
       "round" => "RADIUS",
       "shadow" => "SIGMA [--color COLOR] [--x PIXELS] [--y PIXELS]",
+      "background" => "COLOR [COLOR] [--angle DEGREES]",
       "montage" => "[--cols N] [--tile GEOMETRY] [--gap PIXELS] [--background COLOR] [--label]",
       "append" => "[--direction vertical|horizontal] [--gap PIXELS] [--background COLOR]",
       "spritesheet" => "[--max-width PIXELS] [--gap PIXELS] [--background COLOR]",
@@ -178,6 +179,7 @@ module Retouch
                           [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), optional_color(tokens) || "#ffffff"], read_options(tokens, width: :integer, head: :float)]
                         when "round" then [[Integer(required(tokens, name))], {}]
                         when "shadow" then [[Float(required(tokens, name))], read_options(tokens, color: :color, x: :integer, y: :integer)]
+                        when "background" then [[required(tokens, "color"), optional_color(tokens)], read_options(tokens, angle: :float)]
                         when "montage" then [[], read_options(tokens, cols: :integer, tile: :string, gap: :integer, background: :color, label: :flag)]
                         when "append" then [[], read_options(tokens, direction: :symbol, gap: :integer, background: :color)]
                         when "spritesheet" then [[], read_options(tokens, max_width: :integer, gap: :integer, background: :color)]
