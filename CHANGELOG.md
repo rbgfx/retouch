@@ -5,6 +5,7 @@ All notable changes to Retouch are recorded here.
 ## [Unreleased]
 
 - Work on up to eight files at a time in the command, one for each processor. It worked on one without `--jobs`.
+- Name an installed font in `text`, as in `--font "Hiragino Sans"`, with Glyphic 0.7.0 or newer, and warn about characters that the font does not have. Japanese text without a font became `???` silently.
 - Draw circles and ovals with `ellipse`, for example around a button in a screenshot.
 - Give a photo the brown colors of old prints with `sepia`.
 - Turn all colors along the color circle with `hue`, for example `retouch icon.png hue 120 -o green.png`.

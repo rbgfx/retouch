@@ -650,6 +650,18 @@ class RetouchTest < Test::Unit::TestCase
     assert_equal 2, Retouch::Operations.rotate(Tessel::Image.new(1, 1), 45).width
   end
 
+  test "text warns about characters that the font does not have" do
+    errors = $stderr
+    $stderr = StringIO.new
+    image = Tessel::Image.new(80, 20)
+    Retouch::Operations.text(image, "Tokyo")
+    assert_equal "", $stderr.string
+    Retouch::Operations.text(image, "売上 2 売")
+    assert_equal "Retouch has no letter shapes for 売 上; pass a font with these characters.\n", $stderr.string
+  ensure
+    $stderr = errors
+  end
+
   test "ellipses fill their area with smooth edges" do
     black = Tessel::Image.new(40, 30, fill: "#000000")
     levels = ->(image) { image.bytes.unpack("N*").map { |pixel| pixel >> 24 }.each_slice(40).to_a }

@@ -196,6 +196,7 @@ module Retouch
       raise ArgumentError, "font size must be positive" unless size.positive?
 
       font_object = font ? Glyphic.load(font, size:, antialias:) : Glyphic.default
+      warn_of_missing_characters(font_object, String(string))
       scale = font ? 1.0 : size.to_f / font_object.line_height
       color = Tessel::Color.pack(color).bytes
       rendered = if width || align
@@ -222,6 +223,14 @@ module Retouch
       output.blit(rendered, x, y)
       output
     end
+
+    def warn_of_missing_characters(font, string)
+      return if string.ascii_only?
+
+      missing = string.unicode_normalize.gsub(/[\p{C}\p{M}\s]/, "").each_char.uniq.reject { |character| font.glyph?(character) }
+      warn "Retouch has no letter shapes for #{missing.first(10).join(" ")}; pass a font with these characters." if missing.any?
+    end
+    private_class_method :warn_of_missing_characters
 
     # Lines of text at the right edge end there, and lines in the middle are centered.
     def text_align(gravity)
