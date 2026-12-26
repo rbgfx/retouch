@@ -12,7 +12,7 @@ module Retouch
         case operation.to_sym
         when :grayscale
           map_pixels(image) do |red, green, blue|
-            gray = (((red * 2126) + (green * 7152) + (blue * 722)) / 10_000.0).round
+            gray = ((red * 2126) + (green * 7152) + (blue * 722) + 5000) / 10_000
             (gray << 16) | (gray << 8) | gray
           end
         when :invert
@@ -89,9 +89,23 @@ module Retouch
       private_class_method :turn_hue
 
       def map_channels(image, red_lut, green_lut = red_lut, blue_lut = red_lut)
+        return map_bytes(image, red_lut) if red_lut == green_lut && red_lut == blue_lut && WeightedSum.opaque?(image)
+
         map_pixels(image) { |red, green, blue| (red_lut[red] << 16) | (green_lut[green] << 8) | blue_lut[blue] }
       end
       private_class_method :map_channels
+
+      # String#tr replaces all bytes of an opaque image at once, and with them the alpha of 255.
+      def map_bytes(image, lut)
+        bytes = image.bytes.tr("\0-\xFF".b, lut.pack("C*").gsub(/[\\^-]/n) { |special| "\\#{special}" })
+        place = lut[255] == 255 ? bytes.bytesize : 3
+        while place < bytes.bytesize
+          bytes.setbyte(place, 255)
+          place += 4
+        end
+        Tessel::Image.from_rgba(image.width, image.height, bytes, metadata: image.metadata)
+      end
+      private_class_method :map_bytes
 
       # The block returns the new color as 0xRRGGBB. Alpha stays as it is.
       def map_pixels(image)
