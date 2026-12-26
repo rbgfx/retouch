@@ -287,6 +287,15 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "opaque and translucent pixels get the same colors" do
+    opaque, translucent = [255, 254].map { |alpha| Tessel::Image.from_rgba(256, 1, Array.new(256) { |value| [value, 255 - value, value ^ 90, alpha] }.flatten.pack("C*")) }
+    [[:brightness, 0], [:brightness, 1], [:brightness, -40], [:contrast, 0.5], [:gamma, 2.2], [:invert], [:tint, "#808080"], [:tint, "#102030"]].each do |operation|
+      colors = [opaque, translucent].map { |image| Retouch::Operations.apply(image, *operation).bytes.unpack("C*").each_slice(4).to_a }
+      assert_equal colors[1].map { |*color, _| [*color, 255] }, colors[0], operation.inspect
+    end
+    assert_equal opaque.bytes, Retouch::Operations.brightness(opaque, 0).bytes
+  end
+
   test "color operations preserve alpha and apply deterministic LUTs" do
     image = Tessel::Image.new(2, 1)
     image[0, 0] = [255, 0, 0, 128]
