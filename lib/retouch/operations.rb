@@ -123,7 +123,11 @@ module Retouch
 
     def transparent(image, color, fuzz: 0)
       matches = matching_pixels(color, fuzz)
-      pixels = image.bytes.unpack("N*").map! { |pixel| matches[pixel] ? 0 : pixel }
+      # Packed pixels sort by their red, which rules out most pixels of a photo without a look at the other channels.
+      red = Tessel::Color.pack(color).getbyte(0)
+      lowest = (red - Integer(fuzz)) << 24
+      highest = ((red + Integer(fuzz)) << 24) | 0xffffff
+      pixels = image.bytes.unpack("N*").map! { |pixel| pixel < lowest || pixel > highest || !matches[pixel] ? pixel : 0 }
       Tessel::Image.from_rgba(image.width, image.height, pixels.pack("N*"), metadata: image.metadata)
     end
 
