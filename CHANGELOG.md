@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Say that operations have no dashes for `retouch photo.png --resize 50%` or `-resize`, which failed with a message about the output folder.
 - Resize animations in which little moves, such as screen recordings, in about half the time, with the same pixels.
 - Edit animations with many frames a little faster, by starting one process per job instead of one per frame.
 - Edit long screen recordings, with up to 500 million pixels in all frames. The limit was 100 million, or 5 seconds of 1280x720.

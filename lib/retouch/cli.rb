@@ -88,6 +88,9 @@ module Retouch
       return help(@args[1]) if @args.first == "help"
 
       operation_at = @args.index { |token| OPERATIONS.include?(token) }
+      option = @args[0...operation_at].find { |token| token.match?(/\A--?[a-z]/i) && !File.exist?(token) }
+      return fail_usage(unknown_option(option)) if option
+
       misspelled = @args[1...operation_at]&.find { |token| token.match?(/\A[a-z][a-z-]*\z/i) && !File.exist?(token) }
       return fail_usage(Pipeline.unknown_operation(misspelled, OPERATIONS)) if misspelled
       return fail_usage("missing operation") unless operation_at || @options[:output]
@@ -120,6 +123,12 @@ module Retouch
       rescue Error => e
         raise Error, e.message.gsub(source, "the standard input")
       end
+    end
+
+    # ImageMagick writes operations with a dash.
+    def unknown_option(option)
+      name = option.sub(/\A-+/, "")
+      "unknown option: #{option}#{" (write the operation without dashes: #{name})" if OPERATIONS.include?(name)}"
     end
 
     def edit(inputs)
@@ -244,7 +253,7 @@ module Retouch
       while tokens.first&.start_with?("--")
         option = tokens.shift.delete_prefix("--").tr("-", "_").to_sym
         type = specification[option]
-        raise OptionParser::InvalidOption, "--#{option}" unless type
+        raise ArgumentError, unknown_option("--#{option.to_s.tr("_", "-")}") unless type
 
         options[option] = if type == :flag
                             true

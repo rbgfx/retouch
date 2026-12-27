@@ -336,6 +336,12 @@ class RetouchTest < Test::Unit::TestCase
       status, _out, err = run.call(input)
       assert_equal [2, true], [status, err.include?("missing operation")]
 
+      { %w[--resize 2x] => "--resize (write the operation without dashes: resize)", %w[-resize 2x] => "-resize (write the operation without dashes: resize)",
+        %w[resize 2x --blur 2] => "--blur (write the operation without dashes: blur)", %w[--shiny resize 2x] => "--shiny" }.each do |arguments, message|
+        status, _out, err = run.call(input, *arguments, "-o", File.join(dir, "x.png"))
+        assert_equal [2, "retouch: unknown option: #{message}"], [status, err.lines(chomp: true).first]
+      end
+
       copy = File.join(dir, "copy.bmp")
       assert_equal [0, "#{copy}\n", ""], run.call(input, "-o", copy)
       assert_equal Tessel.read(input).bytes, Tessel.read(copy).bytes
