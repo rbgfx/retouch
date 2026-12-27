@@ -10,7 +10,7 @@ module Retouch
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
       grayscale invert brightness contrast gamma levels normalize threshold saturate hue sepia tint opacity transparent quantize
-      blur sharpen pixelate spotlight overlay watermark text rect ellipse arrow badge round shadow background
+      blur sharpen pixelate normalmap spotlight overlay watermark text rect ellipse arrow badge round shadow background
       montage append spritesheet animate diff
     ].freeze
     MULTI_IMAGE_OPERATIONS = %w[montage append spritesheet animate diff].freeze
@@ -39,6 +39,7 @@ module Retouch
       "blur" => "SIGMA [--region WIDTHxHEIGHT+X+Y]",
       "sharpen" => "SIGMA [--amount FACTOR]",
       "pixelate" => "BLOCK_SIZE [--region WIDTHxHEIGHT+X+Y]",
+      "normalmap" => "[--height PIXELS] [--tile]",
       "spotlight" => "WIDTHxHEIGHT+X+Y... [--amount 0..1] [--color COLOR]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
@@ -204,6 +205,7 @@ module Retouch
                         when "blur" then [[Float(required(tokens, name))], read_options(tokens, region: :string)]
                         when "sharpen" then [[Float(required(tokens, name))], read_options(tokens, amount: :float)]
                         when "pixelate" then [[Integer(required(tokens, name))], read_options(tokens, region: :string)]
+                        when "normalmap" then [[], read_options(tokens, height: :float, tile: :flag)]
                         when "spotlight"
                           regions = [required(tokens, "region")]
                           regions << tokens.shift while tokens.first&.match?(/\A\d/)

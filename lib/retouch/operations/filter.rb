@@ -79,6 +79,42 @@ module Retouch
       output
     end
 
+    # Turns the heights of a surface, where white is high, into the directions that it faces, as red for right, green
+    # for up, and blue for away from it. White stands `height` pixels
+    # above black. With `tile`, the image goes on at its other side.
+    def normalmap(image, height: 10, tile: false)
+      height = Float(height)
+      raise ArgumentError, "normal map height must be finite" unless height.finite?
+      return image.dup if image.width.zero? || image.height.zero?
+
+      width = image.width
+      grays = grayscale(image).bytes.unpack("N*").map! { |pixel| pixel >> 24 }
+      rows = grays.each_slice(width).map { |row| tile ? [row[-1], *row, row[0]] : [row[0], *row, row[-1]] }
+      rows = tile ? [rows[-1], *rows, rows[0]] : [rows[0], *rows, rows[-1]]
+      # The color of each pair of slopes to the right and down, which are 8 times as steep as the grays.
+      scale = height / (8 * 255)
+      colors = Hash.new do |cache, pair|
+        down, right = pair.divmod(4096)
+        x = (2048 - right) * scale
+        y = down * scale
+        length = Math.sqrt((x * x) + (y * y) + 1)
+        red, green, blue = [x, y, 1].map { |value| (((value / length) + 1) * 127.5).round }
+        cache[pair] = (red << 24) | (green << 16) | (blue << 8) | 255
+      end
+      pixels = rows.each_cons(3).flat_map do |above, row, below|
+        Array.new(width) do |x|
+          a = above[x]
+          b = above[x + 1]
+          c = above[x + 2]
+          d = below[x]
+          e = below[x + 1]
+          f = below[x + 2]
+          colors[((d + e + e + f - a - b - b - c) * 4096) + c + f - a - d + (2 * (row[x + 2] - row[x])) + 2048]
+        end
+      end
+      Tessel::Image.from_rgba(width, image.height, pixels.pack("N*"), metadata: image.metadata)
+    end
+
     # Darkens everything outside of the regions. The color covers the rest by the amount from 0 to 1.
     def spotlight(image, *regions, color: "#000000", amount: 0.6)
       raise ArgumentError, "spotlight needs at least one region" if regions.empty?

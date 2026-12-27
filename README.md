@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `normalmap`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -92,6 +92,12 @@ Retouch.open("screen.png")
 ```
 
 `brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `hue` turns all colors by an angle in degrees and keeps their lightness, so `hue(120)` makes red things green. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.
+
+`normalmap` turns a picture of heights, where white is high and black is low, into a normal map, with which 3D programs such as [Caustics](https://github.com/rbgfx/caustics) make a flat wall look like bricks. `height:` is how many pixels white stands above black, 10 by default, and a negative one turns bumps into dents. `tile: true` is for textures that repeat, whose edges must fit together. Blur a photo a little first, because its noise becomes bumps too:
+
+```ruby
+Retouch.open("bricks.png").blur(1).normalmap(height: 6, tile: true).save("bricks_normal.png")
+```
 
 Scans, dim photos, and washed-out screenshots often use only a part of the range from black to white. `normalize` finds that part and stretches it. It ignores the darkest and lightest 0.1% of the channel values, so that a few stray pixels do not count. `clip:` sets another share, and `clip: 0` ignores none. `levels(black, white)` stretches the levels that you name, and `gamma:` above 1 brightens the tones between them:
 

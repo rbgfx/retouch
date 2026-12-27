@@ -777,12 +777,31 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.badge(image, 1, 40, 40, size: 7) }
   end
 
+  test "normalmap tells where a surface of heights faces" do
+    # Heights that rise by one pixel for each pixel to the right, and by as much downward.
+    slope = ->(&gray) { Tessel::Image.new(8, 8).tap { |image| 8.times { |y| 8.times { |x| image[x, y] = [*[gray.call(x, y)] * 3, 255] } } } }
+    half = ((Math.sqrt(0.5) + 1) * 127.5).round
+    right = slope.call { |x, _| x * 30 }
+    down = slope.call { |_, y| y * 30 }
+    map = ->(image, **options) { Retouch::Operations.normalmap(image, height: 8.5, **options) }
+
+    assert_equal [255 - half, 128, half, 255], map.call(right)[4, 4]
+    assert_equal [128, half, half, 255], map.call(down)[4, 4]
+    assert_equal [half, 128, half, 255], map.call(right, height: -8.5)[4, 4]
+    assert_equal [128, 128, 255, 255], map.call(slope.call { 90 })[0, 0]
+    # The first column of a tile continues the last one, which is far higher.
+    assert_operator map.call(right)[0, 4][0], :<, 128
+    assert_operator map.call(right, tile: true)[0, 4][0], :>, 128
+    assert_equal([1, 1], map.call(Tessel::Image.new(1, 1)).then { |image| [image.width, image.height] })
+    assert_raise(ArgumentError) { map.call(right, height: Float::NAN) }
+  end
+
   test "the command runs every operation for one image" do
     examples = {
       "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
       "levels" => %w[10 200], "saturate" => %w[1.5], "hue" => %w[-90], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
-      "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill],
+      "sharpen" => %w[1], "pixelate" => %w[2], "normalmap" => %w[--height 4 --tile], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill],
       "sepia" => %w[--amount 0.5], "ellipse" => %w[1 1 6 6 #ff0000 --line-width 2], "arrow" => %w[0 0 6 6 #ff0000], "badge" => %w[1 4 4 --size 8], "round" => %w[2], "shadow" => %w[1], "background" => %w[#ff0000 #0000ff --angle 45]
     }
     Dir.mktmpdir do |dir|

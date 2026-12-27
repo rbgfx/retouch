@@ -5,7 +5,7 @@ module Retouch
     OPERATIONS = %i[
       resize thumbnail crop flip flop rotate pad extend border trim
       grayscale invert brightness contrast gamma levels normalize threshold saturate hue sepia tint opacity transparent quantize
-      blur sharpen pixelate spotlight overlay watermark text rect ellipse arrow badge round shadow background
+      blur sharpen pixelate normalmap spotlight overlay watermark text rect ellipse arrow badge round shadow background
     ].freeze
 
     # Ruby can be started without did_you_mean.

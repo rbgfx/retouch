@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Turn a picture of heights into a normal map for 3D programs with `normalmap(height: 10, tile: false)` and `retouch bricks.png normalmap --height 10 --tile`.
 - Write Japanese and Chinese text in columns with `text(..., vertical: true, height: 400)` and `text TEXT --vertical --height 400`. It needs Glyphic 0.8.0.
 - Say that operations have no dashes for `retouch photo.png --resize 50%` or `-resize`, which failed with a message about the output folder.
 - Resize animations in which little moves, such as screen recordings, in about half the time, with the same pixels.
