@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Edit long screen recordings, with up to 500 million pixels in all frames. The limit was 100 million, or 5 seconds of 1280x720.
 - Describe several images, patterns, folders, and the standard input with `retouch info`. More than one image gives a JSON array.
 - Make large JPEG photos much smaller in less time when the command starts with `resize`, such as `resize 800x600` for a photo of 12 megapixels. The photo is then read at a part of its size, as for `thumbnail`, which changes some pixels slightly.
 - Take several fonts for `text` and `badge`, for example to draw color emoji: `--font "Hiragino Sans" --font "Apple Color Emoji"`. It needs Glyphic 0.8.0.

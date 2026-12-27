@@ -138,7 +138,7 @@ module Retouch
     def read_animation(path)
       require_flipbook("0.6.0")
       begin
-        Flipbook.read_animation(path)
+        Flipbook.read_animation(path, max_total_pixels: 500_000_000)
       rescue Flipbook::Error => e
         raise Error, "#{path}: #{e.message.delete_prefix("#{path}: ")}", cause: e
       end
