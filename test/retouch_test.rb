@@ -295,6 +295,18 @@ class RetouchTest < Test::Unit::TestCase
       info = StringIO.new
       assert_equal 0, Retouch::CLI.run(["info", input], out: info, err:)
       assert_equal "PNG", JSON.parse(info.string).fetch("format")
+      copy = File.join(dir, "infos", "copy.png")
+      FileUtils.mkdir_p(File.dirname(copy))
+      FileUtils.cp(input, copy)
+      { [input, copy] => [input, copy], [File.dirname(copy)] => [copy], [File.join(dir, "infos", "*.png")] => [copy], ["-", copy] => ["-", copy], ["-"] => "-" }.each do |inputs, paths|
+        infos = StringIO.new
+        assert_equal 0, Retouch::CLI.run(["info", *inputs], out: infos, err:, input: StringIO.new(File.binread(input)))
+        images = JSON.parse(infos.string)
+        assert_equal paths, images.is_a?(Array) ? images.map { |image| image.fetch("path") } : images.fetch("path")
+      end
+      [%w[info], ["info", File.join(dir, "infos", "*.gif")]].each do |arguments|
+        assert_equal 2, Retouch::CLI.run(arguments, out: StringIO.new, err: StringIO.new)
+      end
       help = StringIO.new
       assert_equal 0, Retouch::CLI.run(["--help"], out: help, err:)
       assert_include help.string, "Usage: retouch INPUT"

@@ -277,7 +277,7 @@ module Retouch
       expanded = expand_inputs(inputs)
       return fail_usage("no input files matched") if expanded.empty?
 
-      batch = expanded.length > 1 || inputs.any? { |input| Batch.glob?(input) || File.directory?(input) } || @options[:output].include?("{")
+      batch = several?(inputs, expanded) || @options[:output].include?("{")
       if batch
         return fail_usage("batch output must be a folder such as out/ or a template such as {name}.png") if expanded.length > 1 && !@options[:output].include?("{")
 
@@ -374,16 +374,27 @@ module Retouch
       inputs.flat_map { |input| Batch.files(input) }
     end
 
+    def several?(inputs, expanded)
+      expanded.length > 1 || inputs.any? { |input| Batch.glob?(input) || File.directory?(input) }
+    end
+
     def spritesheet_manifest_path(output)
       File.extname(output).empty? ? "#{output}.json" : output.sub(%r{\.[^./]+\z}, ".json")
     end
 
     def info_command
       @args.shift
-      return fail_usage("info expects one input file") unless @args.one?
+      return fail_usage("info expects an input file") if @args.empty?
 
-      path = @args.first
-      announce(JSON.pretty_generate({ path:, **Operations.info(ImageIO.read(path)) }))
+      with_pipes(@args) do |files|
+        expanded = expand_inputs(files)
+        next fail_usage("no input files matched") if expanded.empty?
+
+        piped = files[@args.index("-") || files.length]
+        images = expanded.map { |path| { path: path == piped ? "-" : path, **Operations.info(ImageIO.read(path)) } }
+        # One named file gives an object, and everything that can stand for several files gives an array.
+        announce(JSON.pretty_generate(several?(files, expanded) ? images : images.first))
+      end
     end
 
     def fail_usage(message)
@@ -411,7 +422,7 @@ module Retouch
                retouch 'INPUTS/*.png' OPERATION [ARGUMENTS] [OPERATION ...] -o FOLDER/
                retouch INPUT -o OUTPUT                           # writes another format, such as JPEG or ICO
                retouch INPUT OPERATION [ARGUMENTS] -o - | ...    # - is the standard input or output
-               retouch info INPUT
+               retouch info INPUT [INPUT ...]                    # prints sizes, formats, and numbers of colors as JSON
                retouch help OPERATION
                retouch --version
 

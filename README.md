@@ -209,6 +209,7 @@ retouch 'frames/*.png' animate --delay 0.08 -o preview.apng
 retouch recording.gif text "v1.2" --at south-east -o marked.gif
 retouch expected.png actual.png diff -o diff.png
 retouch info screen.png
+retouch info screens/ | jq '.[] | select(.width > 1920) | .path'
 ```
 
 With a `.gif` or `.apng` output, the operations change every frame of a GIF or APNG file, and the speed stays the same. Other outputs get the first frame. This needs Flipbook 0.6.0 or newer.
