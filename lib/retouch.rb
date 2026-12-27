@@ -27,11 +27,14 @@ module Retouch
   # With thumbnail:, such as "320x240", the image is a thumbnail of the file. This is faster than
   # open(path).thumbnail("320x240") for a large JPEG photo.
   def self.open(path, thumbnail: nil)
+    path = ImageIO.read(path) if path.respond_to?(:to_image)
+    return Pipeline.new(path).thumbnail(thumbnail) if thumbnail && path.is_a?(Tessel::Image)
+
     Pipeline.new(thumbnail ? ImageIO.thumbnail(path, thumbnail) : ImageIO.read(path))
   end
 
   def self.from_image(image)
-    Pipeline.new(image)
+    Pipeline.new(image.respond_to?(:to_image) ? image.to_image : image)
   end
 
   # Montage and append take paths, folders, globs, pipelines, and Tessel images, and keep their order.
@@ -48,7 +51,7 @@ module Retouch
 
   def self.expand_sources(sources)
     (sources.is_a?(Array) ? sources : [sources]).flat_map do |source|
-      next [source] if source.is_a?(Tessel::Image) || source.is_a?(Pipeline)
+      next [source] if source.is_a?(Tessel::Image) || source.respond_to?(:to_image)
 
       Batch.files(source)
     end

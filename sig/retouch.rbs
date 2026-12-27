@@ -106,7 +106,7 @@ module Retouch
     def background: (String color, ?String? second, **untyped options) -> Pipeline
   end
 
-  def self.open: (String path) -> Pipeline
+  def self.open: (untyped source, ?thumbnail: (String | Geometry)?) -> Pipeline
   def self.from_image: (untyped image) -> Pipeline
   def self.montage: (untyped sources, ?labels: bool | Array[String]?, ?tile: (String | Geometry)?, ?jobs: Integer, **untyped options) -> Pipeline
   def self.append: (untyped sources, ?jobs: Integer, **untyped options) -> Pipeline

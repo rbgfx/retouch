@@ -37,6 +37,8 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
+`Retouch.open` and `overlay` also take a `Tessel::Image`, and objects with a `to_image` method, such as a chart of [Inkplot](https://github.com/rbgfx/inkplot) or a sketch of [Gesso](https://github.com/rbgfx/gesso). `montage` and `append` take them between files.
+
 Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `normalmap`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
 
 ```ruby

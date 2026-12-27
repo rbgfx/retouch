@@ -3,6 +3,19 @@
 require_relative "test_helper"
 
 class RetouchTest < Test::Unit::TestCase
+  test "objects with to_image stand for images" do
+    image = Tessel::Image.new(4, 2, fill: "#ff0000")
+    chart = Struct.new(:to_image).new(image)
+    assert_equal image.bytes, Retouch.open(chart).to_image.bytes
+    assert_equal image.bytes, Retouch.open(image).to_image.bytes
+    assert_equal image.bytes, Retouch.from_image(chart).to_image.bytes
+    small = Retouch.open(chart, thumbnail: "2x").to_image
+    assert_equal [2, 1], [small.width, small.height]
+    assert_equal image.bytes, Retouch::Pipeline.new(Tessel::Image.new(4, 2)).overlay(chart).to_image.bytes
+    assert_equal Retouch.montage([image, image]).to_image.bytes, Retouch.montage([chart, Retouch.open(chart)]).to_image.bytes
+    assert_equal Retouch.append([image, image]).to_image.bytes, Retouch.append([chart, image], jobs: 2).to_image.bytes
+  end
+
   test "geometry handles fit, stretch, cover, percentages, shrink, and offsets" do
     assert_equal [800, 600], Retouch::Geometry.parse("800x600!").target_size(400, 300)
     assert_equal [200, 150], Retouch::Geometry.parse("50%").target_size(400, 300)

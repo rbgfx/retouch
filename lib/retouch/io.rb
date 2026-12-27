@@ -7,7 +7,11 @@ module Retouch
 
     module_function
 
+    # Images pass, also as an object with a to_image method, such as a chart of Inkplot or a sketch of Gesso.
     def read(path)
+      return path if path.is_a?(Tessel::Image)
+      return path.to_image if path.respond_to?(:to_image)
+
       signature = File.binread(path, 8).to_s
       format = if signature.start_with?(Tessel::SIGNATURE)
                  "PNG"

@@ -7,7 +7,7 @@ module Retouch
     BLENDS = %i[normal multiply screen overlay darken lighten add].freeze
 
     def overlay(image, source, x: nil, y: nil, gravity: :center, margin: 0, opacity: 1.0, mode: :normal)
-      source = ImageIO.read(source) unless source.is_a?(Tessel::Image)
+      source = ImageIO.read(source)
       opacity = Float(opacity)
       mode = mode.to_sym
       raise ArgumentError, "opacity must be between 0 and 1" unless opacity.finite? && opacity.between?(0, 1)
