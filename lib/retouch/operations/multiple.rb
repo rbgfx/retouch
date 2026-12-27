@@ -140,7 +140,7 @@ module Retouch
       begin
         Flipbook.read_animation(path)
       rescue Flipbook::Error => e
-        raise Error, "#{path}: #{e.message}", cause: e
+        raise Error, "#{path}: #{e.message.delete_prefix("#{path}: ")}", cause: e
       end
     end
 
