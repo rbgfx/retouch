@@ -105,6 +105,12 @@ Retouch.open("screen.png")
 Retouch.open("screen.png").spotlight("320x48+40+60", "120x32+500+300").save("look.png")
 ```
 
+Save as `.ico` to make an icon for a website or a Windows program. The file holds the image in 16, 32, 48, and 256 pixels, without the sizes that are larger than the image. Transparent edges make it square:
+
+```ruby
+Retouch.open("logo.png").save("favicon.ico")
+```
+
 `round` cuts the corners of a screenshot, and `shadow` puts a soft shadow behind it. The canvas grows to hold the shadow and stays transparent. Add `pad` with a color to place the result on a background:
 
 ```ruby
@@ -169,6 +175,8 @@ Drawing and composite methods accept hex colors, including alpha (`#rrggbbaa`). 
 ## CLI
 
 ```sh
+retouch photo.png -o photo.jpg
+retouch logo.png -o favicon.ico
 retouch screen.png resize 640x --filter lanczos3 -o small.png
 retouch screen.png grayscale contrast 1.1 -o adjusted.png
 retouch scan.png normalize -o clear.png
@@ -234,6 +242,7 @@ Global options include `--dry-run`, `--verbose`, `--quiet`, `--strip`, `--optimi
 ## Formats and limits
 
 - PNG, PPM, and BMP input and output through Tessel, and JPEG with Tessel 0.5.0 or newer.
+- ICO output with one PNG file for each size.
 - GIF input and GIF/APNG output through optional Flipbook 0.4.0 or newer. `animate` selects GIF or APNG from the output extension; `--fps` and `--delay` are mutually exclusive, and delay is in seconds.
 - Multi-image `diff` compares RGBA channels exactly by default and returns a magenta diff image plus the changed-pixel ratio in the Ruby API.
 - Large photographic images can be slow in pure Ruby: reading a JPEG file of 12 megapixels takes about 7 seconds, or 3 with `ruby --yjit`, which the `retouch` command turns on by itself on Ruby 3.3 or newer. WebP and color-managed workflows are not supported.

@@ -89,9 +89,10 @@ module Retouch
       operation_at = @args.index { |token| OPERATIONS.include?(token) }
       misspelled = @args[1...operation_at]&.find { |token| token.match?(/\A[a-z][a-z-]*\z/i) && !File.exist?(token) }
       return fail_usage(Pipeline.unknown_operation(misspelled, OPERATIONS)) if misspelled
-      return fail_usage("missing operation") unless operation_at
+      return fail_usage("missing operation") unless operation_at || @options[:output]
 
-      inputs = @args.shift(operation_at)
+      # Without an operation, the command only changes the format.
+      inputs = @args.shift(operation_at || @args.length)
       return fail_usage("at least one input file is required") if inputs.empty?
       return fail_usage("an output path with -o is required") unless @options[:output]
       return with_pipes(inputs) { |files| edit(files) } if [*inputs, @options[:output]].include?("-")
@@ -284,7 +285,7 @@ module Retouch
       end
 
       output = @options[:output]
-      return announce("retouch #{expanded.first} #{operations.map(&:first).join(" ")} -o #{output}") if @options[:dry_run]
+      return announce(["retouch", expanded.first, *operations.map(&:first), "-o", output].join(" ")) if @options[:dry_run]
       raise Error, "input file does not exist: #{expanded.first}" unless File.file?(expanded.first)
       raise Error, "refusing to overwrite #{output}; use --force" if File.exist?(output) && !@options[:force]
 
@@ -404,6 +405,7 @@ module Retouch
 
         Usage: retouch INPUT [INPUT ...] OPERATION [ARGUMENTS] -o OUTPUT
                retouch 'INPUTS/*.png' OPERATION [ARGUMENTS] [OPERATION ...] -o FOLDER/
+               retouch INPUT -o OUTPUT                           # writes another format, such as JPEG or ICO
                retouch INPUT OPERATION [ARGUMENTS] -o - | ...    # - is the standard input or output
                retouch info INPUT
                retouch help OPERATION

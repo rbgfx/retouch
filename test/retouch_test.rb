@@ -32,6 +32,30 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Gravity.offset(10, 10, 1, 1, :middle) }
   end
 
+  test "icons hold the image in each size that is not larger" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "logo.ico")
+      icons = lambda do |width, height|
+        Retouch.from_image(Tessel::Image.new(width, height, fill: "#c04080")).save(path)
+        bytes = File.binread(path)
+        reserved, type, count = bytes.unpack("v3")
+        assert_equal [0, 1], [reserved, type]
+        Array.new(count) do |index|
+          side, height, _, _, planes, bits, length, offset = bytes.unpack("@#{6 + (16 * index)}C4v2V2")
+          assert_equal [side, 1, 32], [height, planes, bits]
+          image = Tessel::PNG.decode(bytes.byteslice(offset, length))
+          assert_equal [side.zero? ? 256 : side] * 2, [image.width, image.height]
+          image
+        end
+      end
+
+      assert_equal [16, 32, 48, 256], icons.call(300, 150).map(&:width)
+      assert_equal [16, 32, 48], icons.call(100, 255).map(&:width)
+      small, = icons.call(12, 6)
+      assert_equal [[0, 0, 0, 0], [192, 64, 128, 255], [0, 0, 0, 0]], [small[5, 2], small[5, 3], small[5, 9]]
+    end
+  end
+
   test "JPEG files are read and written with a quality" do
     omit "tessel with JPEG is required" unless defined?(Tessel::JPEG)
 
@@ -297,8 +321,12 @@ class RetouchTest < Test::Unit::TestCase
         assert_equal 2, status
         assert_include err, "unknown operation: blurr (did you mean blur?)"
       end
-      status, _out, err = run.call(input, "-o", File.join(dir, "x.png"))
+      status, _out, err = run.call(input)
       assert_equal [2, true], [status, err.include?("missing operation")]
+
+      copy = File.join(dir, "copy.bmp")
+      assert_equal [0, "#{copy}\n", ""], run.call(input, "-o", copy)
+      assert_equal Tessel.read(input).bytes, Tessel.read(copy).bytes
 
       wrong = { %w[round big] => "not a whole number: \"big\"", %w[blur big] => "not a number: \"big\"", %w[flip --quality big] => "not a whole number: \"big\"" }
       wrong.each { |arguments, message| assert_equal [2, "", "retouch: #{message}\n"], run.call(input, *arguments, "-o", File.join(dir, "x.png")) }

@@ -2,6 +2,9 @@
 
 module Retouch
   module ImageIO
+    # Browsers take the smaller ones for tabs, and Windows takes the largest one for the desktop.
+    ICON_SIZES = [16, 32, 48, 256].freeze
+
     module_function
 
     def read(path)
@@ -59,6 +62,8 @@ module Retouch
         image.write(path, binary: true)
       when ".jpg", ".jpeg"
         image.write(path, quality: Integer(quality))
+      when ".ico"
+        write_icon(image, path, level: Integer(level))
       else
         image.write(path)
       end
@@ -78,6 +83,25 @@ module Retouch
     end
     private_class_method :write_png
 
+    # Writes the image in each size of an icon that is not larger than the image. Transparent edges make it square.
+    def write_icon(image, path, **options)
+      side = [image.width, image.height].max
+      sizes = ICON_SIZES.select { |size| size <= side }
+      sizes = [side] if sizes.empty?
+      files = sizes.map do |size|
+        icon = Operations.extend(Operations.thumbnail(image, "#{size}x#{size}"), size, size)
+        Tessel::PNG.encode(icon, **options)
+      end
+      offset = 6 + (16 * files.length)
+      entries = sizes.zip(files).map do |size, file|
+        offset += file.bytesize
+        # A size of 256 is written as 0.
+        [size % 256, size % 256, 0, 0, 1, 32, file.bytesize, offset - file.bytesize].pack("C4v2V2")
+      end
+      File.binwrite(path, [0, 1, files.length].pack("v3") + entries.join + files.join)
+    end
+    private_class_method :write_icon
+
     def animation?(path) = %w[.gif .apng].include?(File.extname(path).downcase)
 
     # Only the command writes every frame of an animation.
@@ -85,11 +109,11 @@ module Retouch
       return if animations && animation?(path)
 
       extension = File.extname(path).downcase
-      return if %w[.png .ppm .pnm .bmp].include?(extension)
+      return if %w[.png .ppm .pnm .bmp .ico].include?(extension)
       return if %w[.jpg .jpeg].include?(extension) && defined?(Tessel::JPEG)
       raise Error, "JPEG files need Tessel 0.5 or newer" if %w[.jpg .jpeg].include?(extension)
 
-      raise Error, "unsupported output format: #{extension.empty? ? "(no extension)" : extension} (use .png, .jpg, .ppm, or .bmp)"
+      raise Error, "unsupported output format: #{extension.empty? ? "(no extension)" : extension} (use .png, .jpg, .ppm, .bmp, or .ico)"
     end
 
     def with_format(image, format)
