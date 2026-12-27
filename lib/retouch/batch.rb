@@ -96,14 +96,14 @@ module Retouch
 
     # Reads up to jobs images at a time and keeps their order. Each process takes its turn for the next
     # image, because starting one for every image copies the memory table of this process each time.
-    # With a tile, a large image is forgotten once it is resized.
-    def self.load_images(sources, tile: nil, jobs: 1)
+    # With a tile, a large image is forgotten once it is resized. A block turns a source into its image instead.
+    def self.load_images(sources, tile: nil, jobs: 1, &block)
       raise Error, "no input files matched" if sources.empty?
 
       jobs = Integer(jobs)
       raise ArgumentError, "jobs must be positive" unless jobs.positive?
 
-      load = lambda do |source|
+      load = block || lambda do |source|
         image = case source
                 when String then next tile ? ImageIO.thumbnail(source, tile) : ImageIO.read(source)
                 when Pipeline then source.to_image

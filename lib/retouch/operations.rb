@@ -23,11 +23,12 @@ module Retouch
     end
 
     # The source is the size that the geometry counts from, when the image is already smaller than its file.
+    # A block can resize the image in another way, for the size and filter that it gets.
     def resize(image, geometry, filter: :lanczos3, gravity: :center, source: nil)
       geometry = Geometry.parse(geometry) unless geometry.is_a?(Geometry)
       source ||= [image.width, image.height]
       width, height = geometry.target_size(*source)
-      output = resample(image, width, height, filter)
+      output = block_given? ? yield(width, height, filter) : resample(image, width, height, filter)
       if geometry.mode == :cover && geometry.width && geometry.height
         crop_width, crop_height = geometry.crop_size(*source)
         x, y = Gravity.offset(output.width, output.height, crop_width, crop_height, gravity)
@@ -158,19 +159,24 @@ module Retouch
       return image.scale_nearest(width, height) if filter == :nearest
 
       sums = Kernels::WeightedSum
-      columns = sums.transpose(sums.rows(image))
       across = axis_weights(image.width, width, filter).map(&:transpose)
       down = axis_weights(image.height, height, filter).map(&:transpose)
       result = if sums.opaque?(image)
-                 sums.opaque_rows(sums.transpose(sums.opaque_rows(columns, across, WEIGHT_BITS)), down, WEIGHT_BITS)
+                 resample_opaque(image, across, down)
                else
                  divisor = 255 * WEIGHT_SCALE
-                 premultiplied = sums.channel_sums(columns, across) { |column| premultiply(column) }.map! do |channels|
+                 premultiplied = sums.channel_sums(sums.transpose(sums.rows(image)), across) { |column| premultiply(column) }.map! do |channels|
                    channels.map! { |sum| rounded_byte(sum, divisor) }.pack("C*")
                  end
                  sums.channel_sums(sums.transpose(premultiplied), down, &:bytes).map! { |channels| unpremultiply(channels) }
                end
       Tessel::Image.from_rgba(width, height, result.join, metadata: image.metadata)
+    end
+
+    def resample_opaque(image, across, down)
+      sums = Kernels::WeightedSum
+      columns = sums.opaque_rows(sums.transpose(sums.rows(image)), across, WEIGHT_BITS)
+      sums.opaque_rows(sums.transpose(columns), down, WEIGHT_BITS)
     end
 
     def premultiply(line)
@@ -249,6 +255,6 @@ module Retouch
       from_pixel_rows(rows, width, height, image.metadata)
     end
 
-    private_class_method :matching_pixels, :resample, :premultiply, :unpremultiply, :rounded_byte, :axis_weights, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter
+    private_class_method :matching_pixels, :premultiply, :unpremultiply, :rounded_byte, :cubic, :lanczos, :copy_metadata, :pixel_rows, :from_pixel_rows, :rotate_quarter
   end
 end

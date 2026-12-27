@@ -852,6 +852,26 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.rect(image, 0, 0, 4, 9, line_width: 0) }
   end
 
+  test "frames that change a little are resized to the same pixels as each frame alone" do
+    random = Random.new(1)
+    [255, 120].each do |alpha|
+      image = Tessel::Image.new(40, 30, fill: "#336699")
+      frames = Array.new(12) do |index|
+        # Two frames stay the same, and one changes everywhere.
+        next image if index == 4
+        next image = Tessel::Image.new(40, 30, fill: "#996633") if index == 8
+
+        image = image.dup.fill_rect(random.rand(38), random.rand(28), random.rand(1..9), random.rand(1..9), [random.rand(256), random.rand(256), 0, alpha])
+      end
+      [["resize", "17x", {}], ["resize", "61x33!", { filter: :bicubic }], ["thumbnail", "20x20^", { gravity: :south }], ["resize", "50%", { filter: "nearest" }]].each do |name, geometry, options|
+        resizer = Retouch::Operations::FrameResizer.new(geometry, **options)
+        alone = frames.map { |frame| Retouch.from_image(frame).public_send(name, geometry, **options).to_image }
+        together = frames.map { |frame| resizer.call(frame) }
+        assert_equal(alone.map { |one| [one.width, one.bytes] }, together.map { |one| [one.width, one.bytes] })
+      end
+    end
+  end
+
   test "jobs build the same montage in several processes and report the failed image" do
     Dir.mktmpdir do |dir|
       paths = Array.new(5) do |index|

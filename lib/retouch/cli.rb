@@ -343,7 +343,13 @@ module Retouch
       return process(input, operations).save(output, **save_options) unless ImageIO.animation?(output)
 
       animation = Operations.read_animation(input)
-      frames = Batch.load_images(animation.frames.map { |frame| apply_operations(Retouch.from_image(frame), operations) }, jobs:)
+      name, args, options = operations.first
+      resizer = Operations::FrameResizer.new(*args, **options) if %w[resize thumbnail].include?(name)
+      frames = Batch.load_images(animation.frames, jobs:) do |frame|
+        next apply_operations(Retouch.from_image(frame), operations).to_image unless resizer
+
+        apply_operations(Retouch.from_image(measure(name) { resizer.call(frame) }), operations.drop(1)).to_image
+      end
       Flipbook.write(output, frames, delay: animation.delays, loop: animation.loop, jobs:)
     end
 

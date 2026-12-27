@@ -17,6 +17,7 @@ require_relative "retouch/operations/color"
 require_relative "retouch/operations/filter"
 require_relative "retouch/operations/draw"
 require_relative "retouch/operations/multiple"
+require_relative "retouch/operations/frame_resizer"
 require_relative "retouch/batch"
 require_relative "retouch/cli"
 
