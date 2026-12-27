@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Describe `sepia` and `ellipse` in the RBS signatures.
 - Write icons for websites and Windows, as in `Retouch.open("logo.png").save("favicon.ico")`, in 16, 32, 48, and 256 pixels.
 - Change only the format of files in the command, as in `retouch photo.png -o photo.jpg`. It asked for an operation.
 - Edit every frame of an animation in the command, as in `retouch recording.gif text "v1.2" -o marked.gif`. It accepted no GIF output.
