@@ -47,7 +47,7 @@ image = Retouch.open("screen.png")
 image.save("annotated.png")
 ```
 
-`retouch help text` lists the options of an operation. The Ruby methods take the same names, so `--at south-east` is `at: :south_east`. Pass `font: "path/to/font.ttf"` to `text` for real letter shapes. Without it, text uses Glyphic's small bitmap font, which has the letters of European languages. With Glyphic 0.7.0 or newer, `font:` also takes the name of an installed font, such as `"Hiragino Sans"` for Japanese text. Text of a font file has smooth edges, and `antialias: false` draws them hard.
+`retouch help text` lists the options of an operation. The Ruby methods take the same names, so `--at south-east` is `at: :south_east`. Pass `font: "path/to/font.ttf"` to `text` for real letter shapes. Without it, text uses Glyphic's small bitmap font, which has the letters of European languages. With Glyphic 0.7.0 or newer, `font:` also takes the name of an installed font, such as `"Hiragino Sans"` for Japanese text. With Glyphic 0.8.0 or newer, it takes several fonts, and each character comes from the first one that has it: `font: ["Hiragino Sans", "Apple Color Emoji"]` draws Japanese text with color emoji. On the command line, repeat `--font`. Text of a font file has smooth edges, and `antialias: false` draws them hard.
 
 `outline:` draws an edge around the letters, which keeps captions readable on photos. It gets wider with the size, unless you pass `outline_width:`:
 

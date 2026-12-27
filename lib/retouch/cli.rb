@@ -42,11 +42,11 @@ module Retouch
       "spotlight" => "WIDTHxHEIGHT+X+Y... [--amount 0..1] [--color COLOR]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
-      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE|NAME] [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right|justify] [--outline COLOR] [--outline-width PIXELS] [--no-antialias]",
+      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE|NAME]... [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right|justify] [--outline COLOR] [--outline-width PIXELS] [--no-antialias]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "ellipse" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
-      "badge" => "LABEL X Y [COLOR] [--size PIXELS] [--text-color COLOR] [--font FILE|NAME]",
+      "badge" => "LABEL X Y [COLOR] [--size PIXELS] [--text-color COLOR] [--font FILE|NAME]...",
       "round" => "RADIUS",
       "shadow" => "SIGMA [--color COLOR] [--x PIXELS] [--y PIXELS]",
       "background" => "COLOR [COLOR] [--angle DEGREES]",
@@ -203,7 +203,7 @@ module Retouch
                           [[ImageIO.read(required(tokens, "overlay image"))], read_options(tokens, x: :integer, y: :integer, gravity: :symbol, margin: :integer, opacity: :float, mode: :symbol)]
                         when "text"
                           string = required(tokens, "text")
-                          options = read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :string, color: :color, background: :color, padding: :integer, width: :integer, align: :symbol, outline: :color, outline_width: :integer, no_antialias: :flag)
+                          options = read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :list, color: :color, background: :color, padding: :integer, width: :integer, align: :symbol, outline: :color, outline_width: :integer, no_antialias: :flag)
                           options[:antialias] = false if options.delete(:no_antialias)
                           [[string], options]
                         when "rect", "ellipse"
@@ -211,7 +211,7 @@ module Retouch
                         when "arrow"
                           [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), optional_color(tokens) || "#ffffff"], read_options(tokens, width: :integer, head: :float)]
                         when "badge"
-                          [[required(tokens, "label"), Integer(required(tokens, "x")), Integer(required(tokens, "y")), optional_color(tokens) || "#e11d48"], read_options(tokens, size: :integer, text_color: :color, font: :string)]
+                          [[required(tokens, "label"), Integer(required(tokens, "x")), Integer(required(tokens, "y")), optional_color(tokens) || "#e11d48"], read_options(tokens, size: :integer, text_color: :color, font: :list)]
                         when "round" then [[Integer(required(tokens, name))], {}]
                         when "shadow" then [[Float(required(tokens, name))], read_options(tokens, color: :color, x: :integer, y: :integer)]
                         when "background" then [[required(tokens, "color"), optional_color(tokens)], read_options(tokens, angle: :float)]
@@ -254,6 +254,7 @@ module Retouch
                             when :integer then Integer(value)
                             when :float then Float(value)
                             when :symbol then value.tr("-", "_").to_sym
+                            when :list then options[option] ? [*options[option], value] : value
                             else value
                             end
                           end

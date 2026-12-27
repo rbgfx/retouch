@@ -101,6 +101,42 @@ class GlyphicIntegrationTest < Test::Unit::TestCase
     assert_equal smooth.bytes, Retouch::Operations.text(source, "Sg", x: 8, y: 8, size: 24, font:).bytes
   end
 
+  test "the command takes each character from the first font that has it" do
+    require "glyphic"
+    omit "needs glyphic 0.8.0" unless Glyphic.respond_to?(:system_fonts)
+
+    Dir.mktmpdir do |directory|
+      fonts = { "A" => 3, "B" => 5 }.map do |character, width|
+        path = File.join(directory, "#{character}.bdf")
+        row = format("%02X", (0xff << (8 - width)) & 0xff)
+        File.write(path, <<~BDF)
+          STARTFONT 2.1
+          FONTBOUNDINGBOX 8 4 0 0
+          STARTPROPERTIES 2
+          FONT_ASCENT 4
+          FONT_DESCENT 0
+          ENDPROPERTIES
+          CHARS 1
+          STARTCHAR #{character}
+          ENCODING #{character.ord}
+          DWIDTH 8 0
+          BBX #{width} 1 0 0
+          BITMAP
+          #{row}
+          ENDCHAR
+          ENDFONT
+        BDF
+        path
+      end
+      input, output = %w[in.png out.png].map { |name| File.join(directory, name) }
+      Tessel::Image.new(24, 8).write(input)
+      assert_equal 0, Retouch::CLI.run([input, "text", "AB", "--font", fonts[0], "--font", fonts[1], "-o", output], out: StringIO.new)
+      image = Tessel.read(output)
+      columns = (0...24).select { |x| image[x, 3][3].positive? }
+      assert_equal [0, 1, 2, 8, 9, 10, 11, 12], columns
+    end
+  end
+
   private
 
   # The first and last column of each line of text.
