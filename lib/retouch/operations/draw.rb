@@ -292,7 +292,7 @@ module Retouch
       raise Error, "width and align of text require glyphic >= 0.2.0" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
 
       align = align.to_sym
-      raise ArgumentError, "text align must be left, center, or right" unless %i[left center right].include?(align)
+      raise ArgumentError, "text align must be left, center, right, or justify" unless %i[left center right justify].include?(align)
       raise ArgumentError, "text width must be positive" if width && !width.positive?
 
       width = [width&.floor, font.measure(string, width: width&.floor).first].compact.max

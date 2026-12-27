@@ -31,6 +31,18 @@ class GlyphicIntegrationTest < Test::Unit::TestCase
     end
   end
 
+  test "justified text reaches the right edge of its width" do
+    require "glyphic"
+    omit "glyphic >= 0.8.0 is required" unless Glyphic::Layout.respond_to?(:stretch)
+
+    right = lambda do |align|
+      image = Retouch::Operations.text(Tessel::Image.new(100, 40), "HH HH HH HH", x: 0, y: 0, width: 60, align:)
+      (0...image.width).select { |x| (0...12).any? { |y| image[x, y].last.positive? } }.max
+    end
+    assert_operator right.call(:left), :<, 57
+    assert_operator right.call(:justify), :>=, 57
+  end
+
   test "text wraps to a width and aligns its lines with its position" do
     require "glyphic"
     omit "glyphic >= 0.2.0 is required" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")

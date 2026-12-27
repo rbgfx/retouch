@@ -42,7 +42,7 @@ module Retouch
       "spotlight" => "WIDTHxHEIGHT+X+Y... [--amount 0..1] [--color COLOR]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
-      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE|NAME] [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right] [--outline COLOR] [--outline-width PIXELS] [--no-antialias]",
+      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE|NAME] [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right|justify] [--outline COLOR] [--outline-width PIXELS] [--no-antialias]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "ellipse" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",

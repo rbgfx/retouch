@@ -9,6 +9,7 @@ All notable changes to Retouch are recorded here.
 - Edit every frame of an animation in the command, as in `retouch recording.gif text "v1.2" -o marked.gif`. It accepted no GIF output.
 - Read an image from the standard input, and write a PNG to the standard output, with `-` as in `retouch - resize 640x -o -`.
 - Draw an edge around letters with `outline:` in `text`, or `--outline "#000"` in the command. Captions stay readable on photos.
+- Let the lines of `text` reach both edges of its `width:` with `align: :justify`, or `--align justify` in the command. This needs Glyphic 0.8.0 or newer.
 - Draw arrows with smooth edges and a sharper head, which grows with `width:`. `head: 0` draws a plain line.
 - Say which value is not a number in the command, in place of a message of Ruby.
 

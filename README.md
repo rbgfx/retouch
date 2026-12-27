@@ -57,7 +57,7 @@ Retouch.open("photo.jpg")
   .save("caption.jpg")
 ```
 
-`width:` wraps long text, for example for the title of a social preview card. The lines are aligned like the position: centered at `:center`, `:north`, and `:south`, and at the right edge at `:east`. `align:` chooses `:left`, `:center`, or `:right` instead:
+`width:` wraps long text, for example for the title of a social preview card. The lines are aligned like the position: centered at `:center`, `:north`, and `:south`, and at the right edge at `:east`. `align:` chooses `:left`, `:center`, or `:right` instead, or `:justify` for lines that reach both edges, which needs Glyphic 0.8 or newer:
 
 ```ruby
 Retouch.from_image(Tessel::Image.new(1200, 630, fill: "#101827"))
