@@ -154,7 +154,7 @@ module Retouch
         token = @args.shift
         case token
         when "-h", "--help" then @options[:help] = true
-        when "--version" then @options[:version] = true
+        when "--version", "-v" then @options[:version] = true
         when "-o", "--output" then @options[:output] = require_value(token)
         when "--dry-run" then @options[:dry_run] = true
         when "--verbose" then @options[:verbose] = true

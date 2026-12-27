@@ -367,6 +367,7 @@ class RetouchTest < Test::Unit::TestCase
       assert_include err, ".webp"
 
       assert_equal [0, "#{Retouch::VERSION}\n", ""], run.call("--version")
+      assert_equal run.call("--version"), run.call("-v")
       assert_include run.call("resize", "--help")[1], "retouch INPUTS resize GEOMETRY"
     end
   end

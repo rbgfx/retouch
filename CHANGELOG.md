@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Print the version with `retouch -v` too, as the other commands of rbgfx do.
 - Take images, and objects with a `to_image` method, such as charts of Inkplot and sketches of Gesso, in `Retouch.open`, `overlay`, `montage`, and `append`.
 - Name the operation that has a wrong number, as in `round: not a whole number: "big"`.
 - Turn a picture of heights into a normal map for 3D programs with `normalmap(height: 10, tile: false)` and `retouch bricks.png normalmap --height 10 --tile`.
