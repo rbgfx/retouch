@@ -10,7 +10,7 @@ module Retouch
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate pad extend border trim
       grayscale invert brightness contrast gamma levels normalize threshold saturate hue sepia tint opacity transparent quantize
-      blur sharpen pixelate spotlight overlay watermark text rect ellipse arrow round shadow background
+      blur sharpen pixelate spotlight overlay watermark text rect ellipse arrow badge round shadow background
       montage append spritesheet animate diff
     ].freeze
     MULTI_IMAGE_OPERATIONS = %w[montage append spritesheet animate diff].freeze
@@ -46,6 +46,7 @@ module Retouch
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "ellipse" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
+      "badge" => "LABEL X Y [COLOR] [--size PIXELS] [--text-color COLOR] [--font FILE|NAME]",
       "round" => "RADIUS",
       "shadow" => "SIGMA [--color COLOR] [--x PIXELS] [--y PIXELS]",
       "background" => "COLOR [COLOR] [--angle DEGREES]",
@@ -209,6 +210,8 @@ module Retouch
                           [[Integer(required(tokens, "x")), Integer(required(tokens, "y")), Integer(required(tokens, "width")), Integer(required(tokens, "height")), optional_color(tokens) || "#ffffff"], read_options(tokens, fill: :flag, line_width: :integer)]
                         when "arrow"
                           [[Integer(required(tokens, "x1")), Integer(required(tokens, "y1")), Integer(required(tokens, "x2")), Integer(required(tokens, "y2")), optional_color(tokens) || "#ffffff"], read_options(tokens, width: :integer, head: :float)]
+                        when "badge"
+                          [[required(tokens, "label"), Integer(required(tokens, "x")), Integer(required(tokens, "y")), optional_color(tokens) || "#e11d48"], read_options(tokens, size: :integer, text_color: :color, font: :string)]
                         when "round" then [[Integer(required(tokens, name))], {}]
                         when "shadow" then [[Float(required(tokens, name))], read_options(tokens, color: :color, x: :integer, y: :integer)]
                         when "background" then [[required(tokens, "color"), optional_color(tokens)], read_options(tokens, angle: :float)]

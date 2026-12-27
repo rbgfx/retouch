@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Number the steps of a guide with `badge`, a disc with a short label, as in `retouch screen.png badge 1 60 80 -o steps.png`.
 - Describe `sepia` and `ellipse` in the RBS signatures.
 - Write icons for websites and Windows, as in `Retouch.open("logo.png").save("favicon.ico")`, in 16, 32, 48, and 256 pixels.
 - Change only the format of files in the command, as in `retouch photo.png -o photo.jpg`. It asked for an operation.

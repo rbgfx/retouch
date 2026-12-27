@@ -37,7 +37,7 @@ Retouch.open("screenshot.png")
   .save("small.png")
 ```
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `round`, `shadow`, and `background`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -72,6 +72,15 @@ Retouch.open("screen.png")
   .rect(40, 60, 320, 48, "#e11d48", line_width: 4)
   .arrow(520, 220, 370, 115, "#e11d48", width: 4, head: 18)
   .save("pointed.png")
+```
+
+Number the steps of a guide with `badge`, which draws a disc with a short label. The position is the middle of the disc. `size:` is its diameter, 32 by default. The label is white or black, whichever is easier to read, unless `text_color:` names a color:
+
+```ruby
+Retouch.open("screen.png")
+  .badge(1, 60, 80)
+  .badge(2, 380, 115, "#2563eb", size: 40)
+  .save("steps.png")
 ```
 
 `brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `hue` turns all colors by an angle in degrees and keeps their lightness, so `hue(120)` makes red things green. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.

@@ -739,13 +739,33 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.sepia(image, amount: 2) }
   end
 
+  test "badges have a readable label in the middle of a disc" do
+    image = Tessel::Image.new(80, 80, fill: "#00ff00")
+    draw = ->(label, color) { Retouch::Operations.badge(image, label, 40, 40, color, size: 48) }
+    pixels = ->(result, color) { (0...80).to_a.product((0...80).to_a).select { |x, y| result[x, y] == color } }
+
+    [["#1111aa", [255] * 4], ["#ffee88", [0, 0, 0, 255]]].each do |color, text_color|
+      letters = pixels.call(draw.call(8, color), text_color)
+      assert_operator letters.length, :>, 50
+      letters.transpose.each { |places| assert_in_delta 39.5, places.minmax.sum / 2.0, 1.5 }
+    end
+    wide = pixels.call(draw.call("1000", "#1111aa"), [255] * 4).map(&:first).minmax
+    assert_operator wide.last - wide.first, :<=, 33
+    assert_operator pixels.call(draw.call(".", "#1111aa"), [255] * 4).length, :<, 150
+    corners = pixels.call(draw.call(1, "#1111aa"), [0, 255, 0, 255])
+    assert_equal [0, 79], corners.map(&:first).minmax
+    assert_include corners, [17, 17]
+    assert_raise(ArgumentError) { draw.call(" ", "#1111aa") }
+    assert_raise(ArgumentError) { Retouch::Operations.badge(image, 1, 40, 40, size: 7) }
+  end
+
   test "the command runs every operation for one image" do
     examples = {
       "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
       "levels" => %w[10 200], "saturate" => %w[1.5], "hue" => %w[-90], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
       "sharpen" => %w[1], "pixelate" => %w[2], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill],
-      "sepia" => %w[--amount 0.5], "ellipse" => %w[1 1 6 6 #ff0000 --line-width 2], "arrow" => %w[0 0 6 6 #ff0000], "round" => %w[2], "shadow" => %w[1], "background" => %w[#ff0000 #0000ff --angle 45]
+      "sepia" => %w[--amount 0.5], "ellipse" => %w[1 1 6 6 #ff0000 --line-width 2], "arrow" => %w[0 0 6 6 #ff0000], "badge" => %w[1 4 4 --size 8], "round" => %w[2], "shadow" => %w[1], "background" => %w[#ff0000 #0000ff --angle 45]
     }
     Dir.mktmpdir do |dir|
       input, output = %w[in.png out.png].map { |name| File.join(dir, name) }

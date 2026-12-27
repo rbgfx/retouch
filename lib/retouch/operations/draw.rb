@@ -269,6 +269,26 @@ module Retouch
       output
     end
 
+    # A disc with a short label in the middle of it, for the steps of a guide. The position is the middle of the disc.
+    def badge(image, label, x, y, color = "#e11d48", size: 32, text_color: nil, font: nil)
+      x, y, size = [x, y, size].map { |value| Integer(value) }
+      label = String(label).strip
+      raise ArgumentError, "badge size must be at least 8" if size < 8
+      raise ArgumentError, "badge label must not be empty" if label.empty?
+
+      red, green, blue = Tessel::Color.pack(color).bytes
+      text_color ||= (red * 299) + (green * 587) + (blue * 114) > 160_000 ? "#000000" : "#ffffff"
+      # Large letters made smaller have smooth edges, also those of the built-in font.
+      letters = trim(text(Tessel::Image.new(size * 6 * label.length, size * 6), label, at: :center, size: size * 3, font:, color: text_color))
+      scale = [size * 0.46 / letters.height, size * 0.68 / letters.width, 0.3].min
+      width, height = [letters.width, letters.height].map { |side| [(side * scale).round, 1].max }
+      letters = resize(letters, "#{width}x#{height}!")
+      left = x - (size / 2)
+      top = y - (size / 2)
+      ellipse(image, left, top, size, size, color, fill: true)
+        .blit(letters, left + ((size - width) / 2.0).round, top + ((size - height) / 2.0).round)
+    end
+
     def warn_of_missing_characters(font, string)
       return if string.ascii_only?
 
