@@ -2,7 +2,7 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-28
 
 - Print the version with `retouch -v` too, as the other commands of rbgfx do.
 - Take images, and objects with a `to_image` method, such as charts of Inkplot and sketches of Gesso, in `Retouch.open`, `overlay`, `montage`, and `append`.
