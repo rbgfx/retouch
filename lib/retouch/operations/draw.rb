@@ -279,8 +279,9 @@ module Retouch
       red, green, blue = Tessel::Color.pack(color).bytes
       text_color ||= (red * 299) + (green * 587) + (blue * 114) > 160_000 ? "#000000" : "#ffffff"
       # Large letters made smaller have smooth edges, also those of the built-in font.
-      letters = trim(text(Tessel::Image.new(size * 6 * label.length, size * 6), label, at: :center, size: size * 3, font:, color: text_color))
-      scale = [size * 0.46 / letters.height, size * 0.68 / letters.width, 0.3].min
+      large = (size * 3).clamp(size, [size, 300].max)
+      letters = trim(text(Tessel::Image.new(large * (label.length + 1), large * 2), label, at: :center, size: large, font:, color: text_color))
+      scale = [size * 0.46 / letters.height, size * 0.68 / letters.width, 0.9 * size / large].min
       width, height = [letters.width, letters.height].map { |side| [(side * scale).round, 1].max }
       letters = resize(letters, "#{width}x#{height}!")
       left = x - (size / 2)
