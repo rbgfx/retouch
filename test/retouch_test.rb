@@ -346,7 +346,7 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal [0, "#{copy}\n", ""], run.call(input, "-o", copy)
       assert_equal Tessel.read(input).bytes, Tessel.read(copy).bytes
 
-      wrong = { %w[round big] => "not a whole number: \"big\"", %w[blur big] => "not a number: \"big\"", %w[flip --quality big] => "not a whole number: \"big\"" }
+      wrong = { %w[flip round big] => "round: not a whole number: \"big\"", %w[blur big] => "blur: not a number: \"big\"", %w[flip --quality big] => "not a whole number: \"big\"" }
       wrong.each { |arguments, message| assert_equal [2, "", "retouch: #{message}\n"], run.call(input, *arguments, "-o", File.join(dir, "x.png")) }
 
       status, out, err = run.call(input, "flip", "--verbose", "-o", File.join(dir, "x.webp"))

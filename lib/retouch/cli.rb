@@ -242,6 +242,12 @@ module Retouch
         operations << [name, args, options]
       end
       operations
+    rescue ArgumentError => e
+      explained = self.class.explain(e)
+      raise if explained == e.message
+
+      # A command can have many operations with numbers.
+      raise ArgumentError, "#{name}: #{explained}"
     end
 
     def parse_cli_operations(tokens)
