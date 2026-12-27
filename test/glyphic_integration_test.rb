@@ -87,6 +87,23 @@ class GlyphicIntegrationTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { draw.call(outline_width: 2) }
   end
 
+  test "vertical text runs from top to bottom and breaks at its height" do
+    require "glyphic"
+    omit "needs glyphic 0.8.0" unless Glyphic.default.respond_to?(:render_vertical)
+
+    source = Tessel::Image.new(120, 120)
+    draw = ->(**options) { Retouch::Operations.text(source, "HHHH HH", vertical: true, size: 18, color: "#fff", **options) }
+    size = ->(image) { Retouch::Operations.trim(image).then { |box| [box.width, box.height] } }
+    whole, broken = [draw.call(x: 5, y: 5), draw.call(x: 5, y: 5, height: 60)].map { |image| size.call(image) }
+    assert_operator whole[1], :>, whole[0] * 3
+    assert_operator broken[1], :<=, 60
+    assert_operator broken[0], :>, whole[0]
+    assert_equal draw.call(at: :east, height: 40, outline: "#f00").bytes, run_text("--at", "east", "--vertical", "--height", "40", "--outline", "#f00", source).bytes
+    assert_raise(ArgumentError) { draw.call(width: 40) }
+    assert_raise(ArgumentError) { draw.call(height: 0) }
+    assert_raise(ArgumentError) { Retouch::Operations.text(source, "H", height: 40) }
+  end
+
   test "text in a font file has smooth edges unless antialias is off" do
     require "glyphic"
     omit "glyphic >= 0.2.0 is required" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")

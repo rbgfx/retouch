@@ -42,7 +42,7 @@ module Retouch
       "spotlight" => "WIDTHxHEIGHT+X+Y... [--amount 0..1] [--color COLOR]",
       "overlay" => "IMAGE [--x X] [--y Y] [--gravity POSITION] [--margin PIXELS] [--opacity 0..1] [--mode MODE]",
       "watermark" => "IMAGE [composite options]",
-      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE|NAME]... [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right|justify] [--outline COLOR] [--outline-width PIXELS] [--no-antialias]",
+      "text" => "TEXT [--at POSITION | --x X --y Y] [--size PIXELS] [--font FILE|NAME]... [--color COLOR] [--background COLOR] [--padding PIXELS] [--width PIXELS] [--align left|center|right|justify] [--vertical [--height PIXELS]] [--outline COLOR] [--outline-width PIXELS] [--no-antialias]",
       "rect" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "ellipse" => "X Y WIDTH HEIGHT [COLOR] [--fill | --line-width PIXELS]",
       "arrow" => "X1 Y1 X2 Y2 [COLOR] [--width PIXELS] [--head PIXELS]",
@@ -212,7 +212,8 @@ module Retouch
                           [[ImageIO.read(required(tokens, "overlay image"))], read_options(tokens, x: :integer, y: :integer, gravity: :symbol, margin: :integer, opacity: :float, mode: :symbol)]
                         when "text"
                           string = required(tokens, "text")
-                          options = read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :list, color: :color, background: :color, padding: :integer, width: :integer, align: :symbol, outline: :color, outline_width: :integer, no_antialias: :flag)
+                          options = read_options(tokens, x: :integer, y: :integer, at: :symbol, size: :integer, font: :list, color: :color, background: :color, padding: :integer, width: :integer, align: :symbol, vertical: :flag, height: :integer, outline: :color, outline_width: :integer,
+                                                         no_antialias: :flag)
                           options[:antialias] = false if options.delete(:no_antialias)
                           [[string], options]
                         when "rect", "ellipse"

@@ -220,7 +220,7 @@ module Retouch
     end
     private_class_method :fill_gradient
 
-    def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4, width: nil, align: nil, antialias: true, outline: nil, outline_width: nil)
+    def text(image, string, x: 0, y: 0, at: nil, size: 16, font: nil, color: "#ffffff", background: nil, padding: 4, width: nil, align: nil, antialias: true, outline: nil, outline_width: nil, vertical: false, height: nil)
       begin
         require "glyphic"
       rescue LoadError => e
@@ -228,6 +228,9 @@ module Retouch
       end
       size = Integer(size)
       raise ArgumentError, "font size must be positive" unless size.positive?
+
+      raise ArgumentError, "height of text needs vertical text" if height && !vertical
+      raise ArgumentError, "vertical text takes a height, but no width or align" if vertical && (width || align)
 
       font_object = font ? Glyphic.load(font, size:, antialias:) : Glyphic.default
       warn_of_missing_characters(font_object, String(string))
@@ -244,7 +247,9 @@ module Retouch
         edge = [(Integer(outline_width) / scale).round, 1].max
         style.update(outline: Tessel::Color.pack(outline).bytes, outline_width: edge)
       end
-      rendered = if width || align
+      rendered = if vertical
+                   vertical_text(font_object, String(string), height && (Integer(height) / scale), edge, style)
+                 elsif width || align
                    text_box(font_object, String(string), width && (Integer(width) / scale), align || text_align(at), edge, style)
                  else
                    font_object.render(String(string), padding: edge, **style)
@@ -312,6 +317,13 @@ module Retouch
     private_class_method :text_align
 
     # A word that is wider than the width makes the box wider.
+    def vertical_text(font, string, height, edge, style)
+      raise Error, "vertical text requires glyphic >= 0.8.0" unless font.respond_to?(:render_vertical)
+      raise ArgumentError, "text height must be positive" if height && !height.positive?
+
+      font.render_vertical(string, height: height&.floor, padding: edge, line_spacing: 1.4, **style)
+    end
+
     def text_box(font, string, width, align, edge, style)
       raise Error, "width and align of text require glyphic >= 0.2.0" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
 

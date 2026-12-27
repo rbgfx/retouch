@@ -65,6 +65,14 @@ Retouch.from_image(Tessel::Image.new(1200, 630, fill: "#101827"))
   .save("card.png")
 ```
 
+`vertical: true` writes Japanese and Chinese text in columns from top to bottom, and `height:` breaks them. It needs Glyphic 0.8 or newer:
+
+```ruby
+Retouch.open("photo.png")
+  .text("古都の秋、紅葉の路", at: :east, size: 56, font: "Hiragino Mincho ProN", outline: "#000000", vertical: true, height: 400)
+  .save("poster.png")
+```
+
 Point at something with a thick outline and an arrow. `ellipse` takes the same values as `rect` and draws a circle or an oval inside of that area. `arrow` goes from its first point to its second one, and draws a plain line with `head: 0`:
 
 ```ruby
