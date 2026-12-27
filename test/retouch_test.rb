@@ -710,7 +710,7 @@ class RetouchTest < Test::Unit::TestCase
     Retouch::Operations.text(image, "Tokyo")
     assert_equal "", $stderr.string
     Retouch::Operations.text(image, "売上 2 売")
-    assert_equal "Retouch has no letter shapes for 売 上; pass a font with these characters.\n", $stderr.string
+    assert_match(/\ARetouch has no letter shapes for 売 上; pass a font with these characters\.( Find one with: glyphic fonts --for '売上')?\n\z/, $stderr.string)
   ensure
     $stderr = errors
   end

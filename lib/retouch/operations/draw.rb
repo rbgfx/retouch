@@ -294,7 +294,10 @@ module Retouch
       return if string.ascii_only?
 
       missing = string.unicode_normalize.gsub(/[\p{C}\p{M}\s]/, "").each_char.uniq.reject { |character| font.glyph?(character) }
-      warn "Retouch has no letter shapes for #{missing.first(10).join(" ")}; pass a font with these characters." if missing.any?
+      return if missing.empty?
+
+      search = " Find one with: glyphic fonts --for '#{missing.first(10).join}'" if Glyphic.respond_to?(:system_fonts)
+      warn "Retouch has no letter shapes for #{missing.first(10).join(" ")}; pass a font with these characters.#{search}"
     end
     private_class_method :warn_of_missing_characters
 
