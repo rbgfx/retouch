@@ -349,9 +349,9 @@ module Retouch
 
     def process(path, operations)
       name, (geometry,), options = operations.first
-      return apply_operations(Retouch.open(path), operations) unless name == "thumbnail"
+      return apply_operations(Retouch.open(path), operations) unless %w[resize thumbnail].include?(name)
 
-      image = measure(name) { ImageIO.thumbnail(path, geometry, **options) }
+      image = measure(name) { ImageIO.thumbnail(path, geometry, operation: name, **options) }
       apply_operations(Retouch.from_image(image), operations.drop(1))
     end
 

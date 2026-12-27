@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Make large JPEG photos much smaller in less time when the command starts with `resize`, such as `resize 800x600` for a photo of 12 megapixels. The photo is then read at a part of its size, as for `thumbnail`, which changes some pixels slightly.
 - Take several fonts for `text` and `badge`, for example to draw color emoji: `--font "Hiragino Sans" --font "Apple Color Emoji"`. It needs Glyphic 0.8.0.
 - Name the command that lists fonts for the missing characters in the warning about them. It needs Glyphic 0.8.0.
 - Number the steps of a guide with `badge`, a disc with a short label, as in `retouch screen.png badge 1 60 80 -o steps.png`.

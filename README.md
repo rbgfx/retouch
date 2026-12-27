@@ -232,7 +232,7 @@ Use an output template to choose the names or another format:
 retouch 'screens/*.png' thumbnail 320x -o 'thumbs/{name}-{index:03}.png'
 ```
 
-In Ruby, pass the size to `open`. For large JPEG photos, this and the command are several times faster than `open(path).thumbnail`, because Tessel then reads the photo at a part of its size. Needs a Tessel newer than 0.5.0:
+In Ruby, pass the size to `open`. For large JPEG photos, this and the command, also when it starts with `resize`, are several times faster than `open(path).thumbnail`, because Tessel then reads the photo at a part of its size. Needs a Tessel newer than 0.5.0:
 
 ```ruby
 Retouch.open("photo.jpg", thumbnail: "320x240").save("photo-small.jpg")

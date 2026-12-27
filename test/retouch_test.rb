@@ -899,6 +899,13 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal 0, Retouch::CLI.run([turned, "thumbnail", "40x", "flip", "-o", output, "--verbose"], out: (out = StringIO.new))
       assert_match(/^thumbnail .*\nflip /, out.string)
       assert_equal Retouch.open(turned, thumbnail: "40x").flip.to_image.bytes, Tessel.read(output).bytes
+      [upright, turned].product(["40x", "50x20^", "20%"]).each do |path, geometry|
+        assert_equal 0, Retouch::CLI.run([path, "resize", geometry, "--gravity", "south", "-o", output, "--force", "--quiet"], out: StringIO.new)
+        full = Retouch.open(path).resize(geometry, gravity: :south).to_image
+        small = Tessel.read(output)
+        assert_equal [full.width, full.height, full.icc_profile], [small.width, small.height, small.icc_profile]
+        assert_operator full.bytes.bytes.zip(small.bytes.bytes).map { |a, b| (a - b).abs }.max, :<=, 6, "#{path} #{geometry}"
+      end
       sheet = Retouch.montage([upright, turned], tile: "20%", cols: 1).to_image
       assert_equal [81, 141], [sheet.width, sheet.height]
 
