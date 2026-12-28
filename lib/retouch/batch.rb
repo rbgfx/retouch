@@ -45,7 +45,7 @@ module Retouch
       end
     end
 
-    def self.run(inputs, to:, jobs: 1, force: false, dry_run: false, animations: false)
+    def self.run(inputs, to:, jobs: 1, force: false, dry_run: false, animations: false, &block)
       paths = expand(inputs)
       raise Error, "no input files matched" if paths.empty?
       raise Error, "input file does not exist: #{paths.find { |path| !File.file?(path) }}" unless paths.all? { |path| File.file?(path) }
@@ -63,36 +63,50 @@ module Retouch
       end
       return outputs if dry_run
 
-      worker_count = Process.respond_to?(:fork) ? jobs : 1
-      children = []
-      failed = false
-      paths.zip(outputs).each do |input, output|
-        FileUtils.mkdir_p(File.dirname(output)) unless File.dirname(output) == "."
-        if worker_count > 1
-          children << Process.fork do
-            trap("INT") { exit! 130 }
-            yield input, output
-            exit! 0
-          rescue StandardError => e
-            $stderr.write("retouch: #{e.message}\n")
-            exit! 1
-          end
-          if children.length >= worker_count
-            _pid, status = Process.wait2(children.shift)
-            failed ||= !status.success?
-          end
-        else
-          yield input, output
-        end
+      outputs.map { |path| File.dirname(path) }.uniq.each { |folder| FileUtils.mkdir_p(folder) unless folder == "." }
+      jobs = [jobs, paths.length].min
+      pairs = paths.zip(outputs)
+      if jobs > 1 && Process.respond_to?(:fork)
+        run_in_processes(pairs, jobs, &block)
+      else
+        pairs.each(&block)
       end
-      children.each do |pid|
-        _child, status = Process.wait2(pid)
-        failed ||= !status.success?
-      end
-      raise Error, "one or more batch jobs failed" if failed
-
       outputs
     end
+
+    # Each process takes the next file when it is done with one, because Ruby compiles the code of a new process again.
+    def self.run_in_processes(pairs, jobs)
+      queue, numbers = IO.pipe(binmode: true)
+      children = Array.new(jobs) do
+        Process.fork do
+          trap("INT") { exit! 130 }
+          numbers.close
+          failed = false
+          while (number = queue.read_nonblock(4, exception: false))
+            next queue.wait_readable if number == :wait_readable
+
+            begin
+              yield pairs[number.unpack1("N")]
+            rescue StandardError => e
+              $stderr.write("retouch: #{e.message}\n")
+              failed = true
+            end
+          end
+          exit!(failed ? 1 : 0)
+        ensure
+          exit!(1)
+        end
+      end
+      queue.close
+      begin
+        pairs.each_index { |index| numbers.write([index].pack("N")) }
+      rescue Errno::EPIPE
+        nil # All processes have ended early.
+      end
+      numbers.close
+      raise Error, "one or more batch jobs failed" unless children.map { |pid| Process.wait2(pid).last.success? }.all?
+    end
+    private_class_method :run_in_processes
 
     # Reads up to jobs images at a time and keeps their order. Each process takes its turn for the next
     # image, because starting one for every image copies the memory table of this process each time.

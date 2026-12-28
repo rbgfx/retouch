@@ -998,6 +998,21 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "jobs edit the other files of a batch when one fails" do
+    omit "needs fork" unless Process.respond_to?(:fork)
+
+    Dir.mktmpdir do |dir|
+      paths = Array.new(9) { |index| File.join(dir, "#{index}.png").tap { |path| Tessel::Image.new(2, 2, fill: [index * 20, 0, 0]).write(path) } }
+      File.binwrite(paths[1], "no image")
+      command = [Gem.ruby, *$LOAD_PATH.map { |path| "-I#{path}" }, File.expand_path("../exe/retouch", __dir__), *paths, "resize", "4x4", "--jobs", "2", "-o", "#{dir}/out/"]
+      _output, error, status = Open3.capture3(*command)
+      assert_equal 1, status.exitstatus
+      assert_match(/1\.png/, error)
+      reds = Dir[File.join(dir, "out/*.png")].sort.to_h { |path| [File.basename(path, ".png").to_i, Tessel.read(path)[0, 0].first] }
+      assert_equal [0, *2..8].to_h { |index| [index, index * 20] }, reds
+    end
+  end
+
   test "jobs build the same montage in several processes and report the failed image" do
     Dir.mktmpdir do |dir|
       paths = Array.new(5) do |index|
