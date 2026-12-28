@@ -4,13 +4,13 @@ module Retouch
   module Kernels
     module LUT
       # The colors of sepia() in CSS: the share of red, green, and blue in each channel.
-      SEPIA = [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]].freeze
+      SEPIA = [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]].each(&:freeze).freeze
       # What eyes without one kind of cone see, for light in proportion to its energy, by Machado, Oliveira, and Fernandes (2009).
       COLORBLIND = {
         protanopia: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
         deuteranopia: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],
         tritanopia: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900]
-      }.freeze
+      }.each_value(&:freeze).freeze
       LIGHT = 16_384
       private_constant :SEPIA, :COLORBLIND, :LIGHT
 

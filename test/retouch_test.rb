@@ -860,6 +860,24 @@ class RetouchTest < Test::Unit::TestCase
     assert_match(/size must be/, assert_raise(ArgumentError) { straight.call(noise, 0, 0, 12, 0, 12, 8, 0, 8, size: "50%") }.message)
   end
 
+  test "images can be edited inside of a Ractor" do
+    omit("needs Ractor#value") unless defined?(Ractor) && Ractor.method_defined?(:value)
+    omit("needs the constants of Tessel to be frozen") unless Ractor.shareable?(Tessel::Quantize.const_get(:MATRIX))
+
+    script = <<~RUBY
+      Warning[:experimental] = false
+      module Work
+        def self.call(image)
+          Retouch.from_image(image).resize("50%").grayscale.saturate(2).rotate(20).crop("5x5", gravity: :center).blur(1).border(1, "#ff0000").colorblind.quantize(colors: 4).to_image.bytes
+        end
+      end
+      image = Tessel::Image.new(20, 20, fill: "#336699").tap { |canvas| canvas.fill_rect(2, 2, 9, 9, "#ffcc00") }
+      print Array.new(2) { Ractor.new(image) { |copy| Work.call(copy) } }.map(&:value).all?(Work.call(image))
+    RUBY
+    paths = [File.expand_path("../lib", __dir__), *$LOAD_PATH.grep(/tessel/)].flat_map { |path| ["-I", path] }
+    assert_equal "true", IO.popen([RbConfig.ruby, *paths, "-rretouch", "-e", script], &:read)
+  end
+
   test "normalmap tells where a surface of heights faces" do
     # Heights that rise by one pixel for each pixel to the right, and by as much downward.
     slope = ->(&gray) { Tessel::Image.new(8, 8).tap { |image| 8.times { |y| 8.times { |x| image[x, y] = [*[gray.call(x, y)] * 3, 255] } } } }

@@ -4,11 +4,15 @@ module Retouch
   module Operations
     module_function
 
-    %i[grayscale invert brightness contrast gamma saturate hue opacity].each do |operation|
-      define_method(operation) do |image, value = nil|
-        Kernels::LUT.apply(image, operation, value)
-      end
-    end
+    # A Ractor cannot call methods that define_method made.
+    def grayscale(image, value = nil) = Kernels::LUT.apply(image, :grayscale, value)
+    def invert(image, value = nil) = Kernels::LUT.apply(image, :invert, value)
+    def brightness(image, value = nil) = Kernels::LUT.apply(image, :brightness, value)
+    def contrast(image, value = nil) = Kernels::LUT.apply(image, :contrast, value)
+    def gamma(image, value = nil) = Kernels::LUT.apply(image, :gamma, value)
+    def saturate(image, value = nil) = Kernels::LUT.apply(image, :saturate, value)
+    def hue(image, value = nil) = Kernels::LUT.apply(image, :hue, value)
+    def opacity(image, value = nil) = Kernels::LUT.apply(image, :opacity, value)
 
     def levels(image, black, white, gamma: 1.0)
       black = Float(black)

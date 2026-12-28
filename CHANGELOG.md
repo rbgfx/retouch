@@ -9,6 +9,7 @@ All notable changes to Retouch are recorded here.
 - Show an image as people with color blindness see it with `colorblind`, to check a chart or a page.
 - Read a folder whose name has brackets or braces, such as `photos [1]`. Its name was taken for a pattern.
 - Return the main colors of an image and their shares with `palette(colors: 5)` and `retouch info photo.jpg --palette 5`, for example for the colors of a page or a chart.
+- Edit images inside of a `Ractor`, except for `text` and `badge`. It needs the next version of Tessel.
 
 ## [0.10.0] - 2026-12-28
 

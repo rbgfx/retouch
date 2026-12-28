@@ -6,7 +6,7 @@ module Retouch
       north_west: [0, 0], north: [0.5, 0], north_east: [1, 0],
       west: [0, 0.5], center: [0.5, 0.5], east: [1, 0.5],
       south_west: [0, 1], south: [0.5, 1], south_east: [1, 1]
-    }.freeze
+    }.each_value(&:freeze).freeze
 
     module_function
 
