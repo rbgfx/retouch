@@ -41,6 +41,7 @@ module Retouch
     def self.blur: (untyped image, Numeric sigma, ?region: (String | Geometry)?) -> untyped
     def self.sharpen: (untyped image, Numeric sigma, ?amount: Numeric) -> untyped
     def self.pixelate: (untyped image, Integer size, ?region: (String | Geometry)?) -> untyped
+    def self.perspective: (untyped image, *Numeric corners, ?size: String?) -> untyped
     def self.normalmap: (untyped image, ?height: Numeric, ?tile: bool) -> untyped
     def self.spotlight: (untyped image, *(String | Geometry) regions, ?color: String, ?amount: Numeric) -> untyped
     def self.overlay: (untyped image, untyped source, ?x: Integer?, ?y: Integer?, ?gravity: Symbol | String, ?margin: Integer, ?opacity: Numeric, ?mode: Symbol) -> untyped
@@ -72,6 +73,7 @@ module Retouch
     def flip: -> Pipeline
     def flop: -> Pipeline
     def rotate: (Numeric degrees, **untyped options) -> Pipeline
+    def perspective: (*Numeric corners, **untyped options) -> Pipeline
     def pad: (Integer amount, **untyped options) -> Pipeline
     def extend: (Integer width, Integer height, **untyped options) -> Pipeline
     def border: (Integer width, ?String color, **untyped options) -> Pipeline

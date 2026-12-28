@@ -820,6 +820,31 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.badge(image, 1, 40, 40, size: 7) }
   end
 
+  test "perspective makes an area with four corners straight" do
+    random = Random.new(1)
+    noise = Tessel::Image.from_rgba(12, 8, Array.new(96) { (random.rand(1 << 24) << 8) | 255 }.pack("N*"))
+    straight = ->(image, *corners, **options) { Retouch::Operations.perspective(image, *corners, **options) }
+    assert_equal noise.bytes, straight.call(noise, 0, 0, 12, 0, 12, 8, 0, 8).bytes
+    assert_equal noise.crop(3, 2, 6, 5).bytes, straight.call(noise, 3, 2, 9, 2, 9, 7, 3, 7).bytes
+    assert_equal Retouch::Operations.rotate(noise, -90).bytes, straight.call(noise, 12, 0, 12, 8, 0, 8, 0, 0).bytes
+
+    # The line in the middle of a square is where its diagonals cross on the photo, far above half of the height.
+    road = Tessel::Image.new(100, 100, fill: "#404040")
+    road.fill_rect(0, 0, 100, 17, "#ffffff")
+    flat = straight.call(road, 40, 0, 60, 0, 100, 100, 0, 100, size: "50x40")
+    assert_equal [50, 40], [flat.width, flat.height]
+    assert_operator (Array.new(40) { |y| flat[25, y][0] }.index { |red| red < 160 } - 20).abs, :<=, 1
+
+    clear = Tessel::Image.new(12, 8, fill: [200, 100, 50, 0])
+    clear[5, 4] = [200, 100, 50, 255]
+    assert_equal [[200, 100, 50]], straight.call(clear, 0, 0, 12, 1, 11, 8, 1, 7).bytes.unpack("C*").each_slice(4).filter_map { |pixel| pixel.first(3) if pixel[3].positive? }.uniq
+
+    assert_match(/four corners/, assert_raise(ArgumentError) { straight.call(noise, 0, 0, 12, 0, 12, 8) }.message)
+    assert_match(/clockwise/, assert_raise(ArgumentError) { straight.call(noise, 0, 0, 0, 8, 12, 8, 12, 0) }.message)
+    assert_match(/12x8 pixels/, assert_raise(ArgumentError) { straight.call(noise, 0, 0, 13, 0, 12, 8, 0, 8) }.message)
+    assert_match(/size must be/, assert_raise(ArgumentError) { straight.call(noise, 0, 0, 12, 0, 12, 8, 0, 8, size: "50%") }.message)
+  end
+
   test "normalmap tells where a surface of heights faces" do
     # Heights that rise by one pixel for each pixel to the right, and by as much downward.
     slope = ->(&gray) { Tessel::Image.new(8, 8).tap { |image| 8.times { |y| 8.times { |x| image[x, y] = [*[gray.call(x, y)] * 3, 255] } } } }
@@ -841,7 +866,7 @@ class RetouchTest < Test::Unit::TestCase
 
   test "the command runs every operation for one image" do
     examples = {
-      "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "pad" => %w[1 --color #ff0000],
+      "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "perspective" => %w[1 1 7 0 8 8 0 7 --size 6x4], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
       "levels" => %w[10 200], "saturate" => %w[1.5], "hue" => %w[-90], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
       "sharpen" => %w[1], "pixelate" => %w[2], "normalmap" => %w[--height 4 --tile], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill],

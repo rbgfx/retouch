@@ -121,6 +121,31 @@ module Retouch
       Tessel::Image.from_rgba(width, height, output, metadata: image.metadata)
     end
 
+    # Turns an area with four corners, such as a sheet of paper on a photo, into a rectangle.
+    # The corners go clockwise from the top left one: x1, y1, x2, y2, x3, y3, x4, y4.
+    def perspective(image, *corners, size: nil)
+      raise ArgumentError, "perspective needs x and y of four corners, clockwise from the top left one" unless corners.length == 8
+
+      corners = corners.map { |value| Float(value) }.each_slice(2).to_a
+      inside = corners.all? { |x, y| x.between?(0, image.width) && y.between?(0, image.height) }
+      raise ArgumentError, "the corners must be inside of the image, which has #{image.width}x#{image.height} pixels" unless inside
+
+      turns = corners.each_index.map do |index|
+        (x0, y0), (x1, y1), (x2, y2) = corners.rotate(index)
+        ((x1 - x0) * (y2 - y1)) - ((y1 - y0) * (x2 - x1))
+      end
+      raise ArgumentError, "the corners must go clockwise from the top left one, around an area without dents" unless turns.all?(&:positive?)
+      raise ArgumentError, "size must be WIDTHxHEIGHT, such as 1240x1754" unless size.nil? || String(size).match?(/\A[1-9]\d*x[1-9]\d*\z/)
+
+      top, right, bottom, left = corners.zip(corners.rotate).map { |(x0, y0), (x1, y1)| Math.hypot(x1 - x0, y1 - y0) }
+      width = [top, bottom].max.round.clamp(1..)
+      height = [left, right].max.round.clamp(1..)
+      bordered = Tessel::Image.new(image.width + 2, image.height + 2)
+      [0, 2, 1].product([0, 2, 1]) { |x, y| bordered.blit(image, x, y, blend: :copy) }
+      result = Tessel::Image.from_rgba(width, height, Kernels::Perspective.call(bordered, width, height, corners), metadata: image.metadata)
+      size ? resize(result, "#{size}!") : result
+    end
+
     def pad(image, amount, color: [0, 0, 0, 0])
       amount = Integer(amount)
       raise ArgumentError, "padding must not be negative" if amount.negative?

@@ -39,7 +39,7 @@ Retouch.open("screenshot.png")
 
 `Retouch.open` and `overlay` also take a `Tessel::Image`, and objects with a `to_image` method, such as a chart of [Inkplot](https://github.com/rbgfx/inkplot) or a sketch of [Gesso](https://github.com/rbgfx/gesso). `montage` and `append` take them between files.
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `normalmap`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `perspective`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `normalmap`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -99,6 +99,12 @@ Retouch.open("screen.png")
 
 ```ruby
 Retouch.open("bricks.png").blur(1).normalmap(height: 6, tile: true).save("bricks_normal.png")
+```
+
+`perspective` makes a sheet of paper, a whiteboard, or a sign straight that a photo shows from the side. It takes the four corners in pixels, clockwise from the top left one. `size:` sets the shape of the result, because a photo does not tell how long the sides really are:
+
+```ruby
+Retouch.open("receipt.jpg").perspective(130, 60, 520, 20, 600, 430, 40, 380, size: "800x600").normalize.save("receipt.png")
 ```
 
 Scans, dim photos, and washed-out screenshots often use only a part of the range from black to white. `normalize` finds that part and stretches it. It ignores the darkest and lightest 0.1% of the channel values, so that a few stray pixels do not count. `clip:` sets another share, and `clip: 0` ignores none. `levels(black, white)` stretches the levels that you name, and `gamma:` above 1 brightens the tones between them:
@@ -220,6 +226,7 @@ retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
 retouch screen.png spotlight 320x48+40+60 --amount 0.5 -o look.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
 retouch window.png round 12 shadow 16 pad 32 background '#7c3aed' '#06b6d4' --angle 135 -o framed.png
+retouch photo.jpg perspective 130 60 520 20 600 430 40 380 --size 800x600 -o sheet.png
 retouch logo.png transparent '#ffffff' --fuzz 12 trim -o logo-clear.png
 retouch 'screens/*.png' quantize --colors 256 --optimize -o published/
 retouch base.png overlay logo.png --gravity south-east --margin 16 --opacity 0.8 -o marked.png

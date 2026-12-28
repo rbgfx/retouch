@@ -8,7 +8,7 @@ require "tmpdir"
 module Retouch
   class CLI
     OPERATIONS = %w[
-      resize thumbnail crop flip flop rotate pad extend border trim
+      resize thumbnail crop flip flop rotate perspective pad extend border trim
       grayscale invert brightness contrast gamma levels normalize threshold saturate hue sepia tint opacity transparent quantize
       blur sharpen pixelate normalmap spotlight overlay watermark text rect ellipse arrow badge round shadow background
       montage append spritesheet animate diff
@@ -19,6 +19,7 @@ module Retouch
       "thumbnail" => "GEOMETRY [--filter FILTER]",
       "crop" => "GEOMETRY [--gravity POSITION]",
       "rotate" => "DEGREES [--background COLOR]",
+      "perspective" => "X1 Y1 X2 Y2 X3 Y3 X4 Y4 [--size WIDTHxHEIGHT]",
       "pad" => "PIXELS [--color COLOR]",
       "extend" => "WIDTH HEIGHT [--color COLOR] [--gravity POSITION]",
       "border" => "PIXELS [COLOR]",
@@ -190,6 +191,7 @@ module Retouch
                         when "resize", "thumbnail", "crop"
                           [[required(tokens, "geometry")], read_options(tokens, filter: :symbol, gravity: :symbol)]
                         when "rotate" then [[Float(required(tokens, name))], read_options(tokens, background: :color)]
+                        when "perspective" then [Array.new(8) { |index| Float(required(tokens, "#{index.even? ? "x" : "y"}#{(index / 2) + 1}")) }, read_options(tokens, size: :string)]
                         when "pad" then [[Integer(required(tokens, name))], read_options(tokens, color: :color)]
                         when "extend" then [[Integer(required(tokens, name)), Integer(required(tokens, name))], read_options(tokens, color: :color, gravity: :symbol)]
                         when "border" then [[Integer(required(tokens, name)), optional_color(tokens) || "#000000"], {}]

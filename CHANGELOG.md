@@ -5,6 +5,7 @@ All notable changes to Retouch are recorded here.
 ## [Unreleased]
 
 - Print errors of the command also with `RUBYOPT=-W0`, which turns warnings off.
+- Make a sheet of paper, a whiteboard, or a sign straight that a photo shows from the side, with `perspective` and the four corners.
 - Read a folder whose name has brackets or braces, such as `photos [1]`. Its name was taken for a pattern.
 - Return the main colors of an image and their shares with `palette(colors: 5)` and `retouch info photo.jpg --palette 5`, for example for the colors of a page or a chart.
 

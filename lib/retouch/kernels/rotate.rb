@@ -104,7 +104,7 @@ module Retouch
           column += 1
         end
       end
-      private_class_method :span, :overlap, :mix_opaque, :mix
+      private_class_method :span, :overlap, :mix_opaque
     end
   end
 end
