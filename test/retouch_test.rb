@@ -344,7 +344,7 @@ class RetouchTest < Test::Unit::TestCase
 
     clear = Tessel::Image.new(4, 4)
     assert_equal [], Retouch.open(clear).palette
-    clear.fill_rect(0, 0, 1, 1, "red")
+    clear.fill_rect(0, 0, 1, 1, "#ff0000")
     assert_equal [{ color: "#ff0000", share: 1.0 }], Retouch.open(clear).palette
     assert_raise(ArgumentError) { picture.palette(colors: 0) }
 
