@@ -998,6 +998,17 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "names the format of gray and of black and white files" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "scan.pbm")
+      File.binwrite(path, "P4 8 1 \x0F")
+      omit "needs Tessel with PBM" unless defined?(Tessel::PPM::MAGIC)
+      assert_equal "PBM", Retouch.open(path).info[:format]
+      File.binwrite(path, "P5 1 1 255\n\x0F")
+      assert_equal "PGM", Retouch.open(path).info[:format]
+    end
+  end
+
   test "jobs edit the other files of a batch when one fails" do
     omit "needs fork" unless Process.respond_to?(:fork)
 

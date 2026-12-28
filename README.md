@@ -290,7 +290,7 @@ Global options include `--dry-run`, `--verbose`, `--quiet`, `--strip`, `--optimi
 
 ## Formats and limits
 
-- PNG, PPM, and BMP input and output through Tessel, and JPEG with Tessel 0.5.0 or newer.
+- PNG, PPM, and BMP input and output through Tessel, and JPEG with Tessel 0.5.0 or newer. The next version of Tessel also reads PGM and PBM.
 - ICO output with one PNG file for each size.
 - GIF input and GIF/APNG output through optional Flipbook 0.4.0 or newer. `animate` selects GIF or APNG from the output extension; `--fps` and `--delay` are mutually exclusive, and delay is in seconds.
 - Multi-image `diff` compares RGBA channels exactly by default and returns a magenta diff image plus the changed-pixel ratio in the Ruby API.

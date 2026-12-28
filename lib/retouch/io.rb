@@ -15,8 +15,8 @@ module Retouch
       signature = File.binread(path, 8).to_s
       format = if signature.start_with?(Tessel::SIGNATURE)
                  "PNG"
-               elsif signature.start_with?("P3", "P6")
-                 "PPM"
+               elsif signature.match?(/\AP[1-6]/n)
+                 %w[PPM PBM PGM][signature[1].to_i % 3]
                elsif signature.start_with?("BM")
                  "BMP"
                elsif signature.start_with?("\xFF\xD8\xFF".b)

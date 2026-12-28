@@ -11,6 +11,7 @@ All notable changes to Retouch are recorded here.
 - Return the main colors of an image and their shares with `palette(colors: 5)` and `retouch info photo.jpg --palette 5`, for example for the colors of a page or a chart.
 - Edit images inside of a `Ractor`, except for `text` and `badge`. It needs the next version of Tessel.
 - Edit many files with about a quarter less computing time. The processes of `--jobs` and `Retouch.batch(jobs:)` take the next file when they are done with one, instead of ending after each file.
+- Read PGM and PBM images, for example from a scanner, with the next version of Tessel.
 
 ## [0.10.0] - 2026-12-28
 
