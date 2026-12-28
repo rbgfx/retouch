@@ -54,8 +54,8 @@ class RetouchTest < Test::Unit::TestCase
         reserved, type, count = bytes.unpack("v3")
         assert_equal [0, 1], [reserved, type]
         Array.new(count) do |index|
-          side, height, _, _, planes, bits, length, offset = bytes.unpack("@#{6 + (16 * index)}C4v2V2")
-          assert_equal [side, 1, 32], [height, planes, bits]
+          side, height, colors, empty, planes, bits, length, offset = bytes.unpack("@#{6 + (16 * index)}C4v2V2")
+          assert_equal [side, 0, 0, 1, 32], [height, colors, empty, planes, bits]
           image = Tessel::PNG.decode(bytes.byteslice(offset, length))
           assert_equal [side.zero? ? 256 : side] * 2, [image.width, image.height]
           image
@@ -64,6 +64,7 @@ class RetouchTest < Test::Unit::TestCase
 
       assert_equal [16, 32, 48, 256], icons.call(300, 150).map(&:width)
       assert_equal [16, 32, 48], icons.call(100, 255).map(&:width)
+      assert_equal [16, 32, 48, 256], icons.call(100, 256).map(&:width)
       small, = icons.call(12, 6)
       assert_equal [[0, 0, 0, 0], [192, 64, 128, 255], [0, 0, 0, 0]], [small[5, 2], small[5, 3], small[5, 9]]
     end
