@@ -736,6 +736,10 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal(%w[0-f1.png 1-f9.png 2-f10.png], out.string.lines.map { |line| File.basename(line.chomp) })
       assert_equal 0, Retouch::CLI.run([dir, "invert", "-o", File.join(dir, "same/")], out: StringIO.new, err: StringIO.new)
       assert_equal %w[f1.PNG f10.png f9.png], Dir.children(File.join(dir, "same")).sort
+
+      brackets = File.join(dir, "photos [1] {a}")
+      File.rename(File.join(dir, "same"), brackets)
+      assert_equal [2, 1, 0].map { |red| 255 - red }, reds.call(Retouch.append(brackets, direction: :horizontal).to_image)
     end
   end
 

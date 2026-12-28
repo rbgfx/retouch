@@ -23,7 +23,7 @@ module Retouch
     private_class_method :in_order
 
     def self.glob?(input)
-      String(input).match?(/[?*{\[]/) && !File.file?(input)
+      String(input).match?(/[?*{\[]/) && !File.exist?(input)
     end
 
     # A folder keeps the name of each input.
