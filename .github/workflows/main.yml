@@ -32,10 +32,8 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler: default
-          bundler-cache: false
+          bundler-cache: true
           working-directory: main
-      - name: Install dependencies
-        run: bundle install --full-index
       - name: Run verification
         run: bundle exec rake verify
 
