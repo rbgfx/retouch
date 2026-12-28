@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ["Yudai Takada"]
   spec.email = ["t.yudai92@gmail.com"]
   spec.summary = "Pure Ruby image editing and batch tools"
-  spec.description = "A small pure Ruby image editor for color, filter, composite, annotation, and batch operations on PNG, PPM, and BMP images."
+  spec.description = "A small pure Ruby image editor for color, filter, composite, annotation, and batch operations on PNG, JPEG, PPM, and BMP images."
   spec.homepage = "https://github.com/rbgfx/retouch"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1.0"
