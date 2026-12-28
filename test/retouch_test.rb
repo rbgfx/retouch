@@ -929,6 +929,186 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "the command passes every argument and option on" do
+    random = Random.new(3)
+    image = Tessel::Image.from_rgba(16, 12, Array.new(192) { [*random.bytes(3).bytes, [255, 255, 90].sample(random:)] }.flatten.pack("C*"))
+    small = Tessel::Image.new(4, 3, fill: "#ff800080")
+    Dir.mktmpdir do |dir|
+      input, badge, output = %w[in.png small.png out.png].map { |name| File.join(dir, name) }
+      image.write(input)
+      small.write(badge)
+      calls = {
+        %w[resize 6x5^ --filter bicubic --gravity south-east] => [:resize, "6x5^", { filter: :bicubic, gravity: :south_east }],
+        %w[thumbnail 6x5^ --filter nearest --gravity west] => [:thumbnail, "6x5^", { filter: :nearest, gravity: :west }],
+        %w[crop 5x4 --gravity east] => [:crop, "5x4", { gravity: :east }],
+        %w[rotate 20.5 --background #112233] => [:rotate, 20.5, { background: "#112233" }],
+        %w[perspective 1 0.5 15 2 14 11 2 10 --size 9x7] => [:perspective, 1, 0.5, 15, 2, 14, 11, 2, 10, { size: "9x7" }],
+        %w[pad 3 --color #112233] => [:pad, 3, { color: "#112233" }],
+        %w[extend 20 30 --color #112233 --gravity north] => [:extend, 20, 30, { color: "#112233", gravity: :north }],
+        %w[border 2 #112233] => [:border, 2, "#112233"],
+        %w[trim --fuzz 200 --color #ffffff] => [:trim, { fuzz: 200, color: "#ffffff" }],
+        %w[brightness 12.5] => [:brightness, 12.5], %w[contrast 1.5] => [:contrast, 1.5], %w[gamma 1.5] => [:gamma, 1.5], %w[saturate 1.5] => [:saturate, 1.5], %w[hue 33] => [:hue, 33], %w[opacity 0.4] => [:opacity, 0.4],
+        %w[levels 10 200 --gamma 1.4] => [:levels, 10, 200, { gamma: 1.4 }],
+        %w[normalize --clip 0.2] => [:normalize, { clip: 0.2 }],
+        %w[threshold 90] => [:threshold, 90], %w[threshold] => [:threshold],
+        %w[colorblind tritanopia] => %i[colorblind tritanopia], %w[colorblind] => [:colorblind],
+        %w[sepia --amount 0.3] => [:sepia, { amount: 0.3 }],
+        %w[tint #112233 --amount 0.3] => [:tint, "#112233", { amount: 0.3 }],
+        %w[transparent #808080 --fuzz 90] => [:transparent, "#808080", { fuzz: 90 }],
+        %w[quantize --colors 5 --dither floyd-steinberg] => [:quantize, { colors: 5, dither: :floyd_steinberg }],
+        %w[blur 1.2 --region 8x8+2+1] => [:blur, 1.2, { region: "8x8+2+1" }],
+        %w[sharpen 1.2 --amount 0.4] => [:sharpen, 1.2, { amount: 0.4 }],
+        %w[pixelate 3 --region 8x8+2+1] => [:pixelate, 3, { region: "8x8+2+1" }],
+        %w[normalmap --height 5.5 --tile] => [:normalmap, { height: 5.5, tile: true }],
+        %w[spotlight 4x4+1+1 3x3+9+6 --amount 0.3 --color #ff0000] => [:spotlight, "4x4+1+1", "3x3+9+6", { amount: 0.3, color: "#ff0000" }],
+        ["overlay", badge, "--x", "3", "--y", "5", "--opacity", "0.7", "--mode", "multiply"] => [:overlay, small, { x: 3, y: 5, opacity: 0.7, mode: :multiply }],
+        ["watermark", badge, "--gravity", "south-west", "--margin", "2"] => [:watermark, small, { gravity: :south_west, margin: 2 }],
+        %w[text Hi --x 2 --y 3 --size 8 --color #ff0000 --background #00ff00 --padding 1] => [:text, "Hi", { x: 2, y: 3, size: 8, color: "#ff0000", background: "#00ff00", padding: 1 }],
+        %w[text Hi --at north-east --size 7 --no-antialias] => [:text, "Hi", { at: :north_east, size: 7, antialias: false }],
+        %w[rect 2 1 9 8 #ff0000 --line-width 2] => [:rect, 2, 1, 9, 8, "#ff0000", { line_width: 2 }], %w[rect 2 1 9 8 --fill] => [:rect, 2, 1, 9, 8, { fill: true }],
+        %w[ellipse 2 1 9 8 #ff0000 --line-width 2] => [:ellipse, 2, 1, 9, 8, "#ff0000", { line_width: 2 }], %w[ellipse 2 1 9 8 --fill] => [:ellipse, 2, 1, 9, 8, { fill: true }],
+        %w[arrow 1 2 13 9 #ff0000 --width 2 --head 4.5] => [:arrow, 1, 2, 13, 9, "#ff0000", { width: 2, head: 4.5 }], %w[arrow 1 2 13 9] => [:arrow, 1, 2, 13, 9],
+        %w[badge 7 8 6 #1111aa --size 11 --text-color #ffff00] => [:badge, 7, 8, 6, "#1111aa", { size: 11, text_color: "#ffff00" }], %w[badge 7 8 6] => [:badge, 7, 8, 6],
+        %w[round 4] => [:round, 4],
+        %w[shadow 1.5 --color #ff0000 --x 3 --y -2] => [:shadow, 1.5, { color: "#ff0000", x: 3, y: -2 }],
+        %w[background #ff0000 #0000ff --angle 30] => [:background, "#ff0000", "#0000ff", { angle: 30 }], %w[background #ff0000] => [:background, "#ff0000"],
+        %w[grayscale] => [:grayscale], %w[invert] => [:invert], %w[flip] => [:flip], %w[flop] => [:flop]
+      }
+      assert_equal Retouch::Pipeline::OPERATIONS.sort, calls.values.map(&:first).uniq.sort
+      calls.each do |arguments, (name, *values)|
+        options = values.last.is_a?(Hash) ? values.pop : {}
+        err = StringIO.new
+        assert_equal 0, Retouch::CLI.run([input, *arguments, "-o", output, "--force"], out: StringIO.new, err:), err.string
+        expected = Retouch.from_image(image).public_send(name, *values, **options).to_image
+        written = Tessel.read(output)
+        assert_equal [expected.width, expected.height, expected.bytes], [written.width, written.height, written.bytes], arguments.join(" ")
+      end
+
+      {
+        %w[montage --cols 1 --tile 9x9 --gap 2 --background #112233] => [:montage, { cols: 1, tile: "9x9", gap: 2, background: "#112233" }],
+        %w[montage --label] => [:montage, { labels: %w[in.png small.png] }],
+        %w[append --direction horizontal --gap 3 --background #112233] => [:append, { direction: :horizontal, gap: 3, background: "#112233" }],
+        %w[spritesheet --max-width 17 --gap 1 --background #112233] => [:spritesheet, { max_width: 17, gap: 1, background: "#112233" }]
+      }.each do |arguments, (name, options)|
+        assert_equal 0, Retouch::CLI.run([input, badge, *arguments, "-o", output, "--force"], out: StringIO.new, err: StringIO.new)
+        expected, places = Retouch::Operations.public_send(name, [image, small], **options)
+        written = Tessel.read(output)
+        assert_equal [expected.width, expected.height, expected.bytes], [written.width, written.height, written.bytes], arguments.join(" ")
+        assert_equal JSON.parse(JSON.generate(places)), JSON.parse(File.read(File.join(dir, "out.json"))) if places
+      end
+
+      other = image.dup.fill_rect(0, 0, 3, 4, "#000000")
+      other.write(badge)
+      out = StringIO.new
+      assert_equal 0, Retouch::CLI.run([input, badge, "diff", "--threshold", "90.5", "--color", "#00ff00", "-o", output, "--force"], out:, err: StringIO.new)
+      expected = Retouch::Operations.diff(image, other, threshold: 90.5, color: "#00ff00")
+      assert_equal expected[:image].bytes, Tessel.read(output).bytes
+      assert_equal "#{format("%.2f", expected[:pixels] * 100 / 192.0)}% pixels differ\n#{output}\n", out.string
+    end
+  end
+
+  test "the command explains what is missing or wrong" do
+    Dir.mktmpdir do |dir|
+      input, output = %w[in.png out.png].map { |name| File.join(dir, name) }
+      sample_image.write(input)
+      messages = {
+        [input, "resize", "-o", output] => "missing argument: geometry", [input, "resize", "1x", "-o"] => "missing argument: -o", [input, "flip", "--level"] => "missing argument: --level",
+        [input, "perspective", "1", "1", "2", "-o", output] => "missing argument: y2", [input, "rect", "1", "1", "2", "-o", output] => "missing argument: height", [input, "arrow", "1", "1", "2", "-o", output] => "missing argument: y2",
+        [input, "badge", "-o", output] => "missing argument: label", [input, "levels", "3", "-o", output] => "missing argument: white", [input, "tint", "-o", output] => "missing argument: color",
+        [input, "spotlight", "-o", output] => "missing argument: region", [input, "overlay", "-o", output] => "missing argument: overlay image", [input, "text", "-o", output] => "missing argument: text",
+        [input, "blur", "1", "--region", "-o", output] => "missing argument: region", [input, input, "animate", "-o", "x.gif"] => "missing argument: --fps or --delay",
+        [input, "blur", "1", "--regoin", "2x2", "-o", output] => "unknown option: --regoin",
+        [input, "flip", "--level", "10"] => "PNG level must be between 0 and 9", [input, "flip", "--level", "-1"] => "PNG level must be between 0 and 9",
+        [input, "flip", "--quality", "101"] => "JPEG quality must be between 1 and 100", [input, "flip", "--jobs", "0"] => "jobs must be positive",
+        ["flip", "-o", output] => "at least one input file is required", [input, "flip"] => "an output path with -o is required",
+        [input, "append", "-o", output] => "append expects at least two images", [input, input, input, "diff", "-o", output] => "diff expects exactly two images",
+        [input, input, "append", "flip", "-o", output] => "append must be the only operation in its command",
+        [File.join(dir, "*.bmp"), "flip", "-o", output] => "no input files matched", [File.join(dir, "*.bmp"), "append", "-o", output] => "no input files matched",
+        [input, input, "flip", "-o", output] => "batch output must be a folder such as out/ or a template such as {name}.png",
+        ["info"] => "info expects an input file", ["info", File.join(dir, "*.bmp")] => "no input files matched"
+      }
+      messages.each do |arguments, message|
+        out = StringIO.new
+        err = StringIO.new
+        assert_equal [2, "", "retouch: #{message}"], [Retouch::CLI.run(arguments, out:, err:), out.string, err.string.lines(chomp: true).first], arguments.inspect
+      end
+      assert_equal ["in.png"], Dir.children(dir)
+    end
+  end
+
+  test "montage and append center images of any size in their cells" do
+    random = Random.new(4)
+    images = Array.new(7) { |index| Tessel::Image.new(random.rand(2..9), random.rand(2..9), fill: [index * 30, 200, 90, 255]) }
+    draw = lambda do |width, height, places|
+      Tessel::Image.new(width, height, fill: "#112233").tap { |sheet| images.zip(places) { |image, (x, y)| sheet.blit(image, x, y) } }
+    end
+    same = ->(expected, actual) { assert_equal [expected.width, expected.height, expected.bytes], [actual.width, actual.height, actual.bytes] }
+
+    [1, 3, 7, 9].product([0, 2]).each do |columns, gap|
+      cells = images.each_slice(columns).to_a
+      widths = cells.first.each_index.map { |column| cells.filter_map { |row| row[column]&.width }.max }
+      heights = cells.map { |row| row.map(&:height).max }
+      places = images.each_with_index.map do |image, index|
+        row, column = index.divmod(columns)
+        [widths.first(column).sum + (gap * column) + ((widths[column] - image.width) / 2), heights.first(row).sum + (gap * row) + ((heights[row] - image.height) / 2)]
+      end
+      expected = draw.call(widths.sum + (gap * (widths.length - 1)), heights.sum + (gap * (heights.length - 1)), places)
+      same.call(expected, Retouch::Operations.montage(images, columns:, gap:, background: "#112233"))
+    end
+    same.call(Retouch::Operations.montage(images, cols: 3), Retouch::Operations.montage(images))
+
+    { vertical: %i[width height], horizontal: %i[height width] }.each do |direction, (across, along)|
+      size = images.map(&across).max
+      starts = images.each_index.map { |index| images.first(index).sum(&along) + (3 * index) }
+      places = images.zip(starts).map { |image, start| [((size - image.public_send(across)) / 2.0).round, start] }
+      sides = [size, images.sum(&along) + 18]
+      flip = direction == :horizontal
+      same.call(draw.call(*(flip ? sides.reverse : sides), flip ? places.map(&:reverse) : places), Retouch::Operations.append(images, direction:, gap: 3, background: "#112233"))
+    end
+    [{ gap: -1 }, { columns: 0 }].each { |options| assert_raise(ArgumentError) { Retouch::Operations.montage(images, **options) } }
+    [{ gap: -1 }, { direction: :diagonal }].each { |options| assert_raise(ArgumentError) { Retouch::Operations.append(images, **options) } }
+    [[], [Tessel::Image.new(0, 3)], [Tessel::Image.new(3, 0)]].each { |wrong| assert_raise(ArgumentError) { Retouch::Operations.append(wrong) } }
+    assert_raise(TypeError) { Retouch::Operations.append(["a.png"]) }
+  end
+
+  test "labels stand on a dark band below each image of a montage" do
+    images = [Tessel::Image.new(30, 20, fill: "#336699"), Tessel::Image.new(20, 10, fill: "#336699")]
+    sheet = Retouch::Operations.montage(images, columns: 2, gap: 4, labels: %w[Hi l])
+    assert_equal [54, 35], [sheet.width, sheet.height]
+    assert_equal [images[0].bytes, images[1].bytes], [sheet.crop(0, 0, 30, 20).bytes, sheet.crop(34, 5, 20, 10).bytes]
+    band = Tessel::Image.new(54, 15)
+    [[0, 30], [34, 20]].each { |left, width| band.fill_rect(left, 0, width, 15, [0, 0, 0, 192]) }
+    labeled = Retouch.from_image(band).text("Hi", x: 3, y: 3, size: 9).text("l", x: 37, y: 3, size: 9).to_image
+    assert_equal labeled.bytes, sheet.crop(0, 20, 54, 15).bytes
+    numbered = Retouch::Operations.montage(images, columns: 2, gap: 4, labels: true)
+    assert_equal numbered.bytes, Retouch.montage(images, columns: 2, gap: 4, labels: true).to_image.bytes
+    assert_equal numbered.bytes, Retouch::Operations.montage(images, columns: 2, gap: 4, labels: %w[0 1]).bytes
+  end
+
+  test "spritesheets place each image once, apart from the others, and leave little room" do
+    random = Random.new(5)
+    [0, 1, 3].each do |gap|
+      images = Array.new(25) { |index| Tessel::Image.new(random.rand(1..20), random.rand(1..20), fill: [index * 10, 255 - index, 70, 255]) }
+      sheet, cells = Retouch::Operations.spritesheet(images, max_width: 60, gap:, background: "#112233")
+      expected = Tessel::Image.new(cells.map { |cell| cell[:x] + cell[:width] }.max, cells.map { |cell| cell[:y] + cell[:height] }.max, fill: "#112233")
+      images.zip(cells) { |image, cell| expected.blit(image, cell[:x], cell[:y]) }
+      assert_equal [expected.width, expected.height, expected.bytes], [sheet.width, sheet.height, sheet.bytes]
+      assert_equal(images.each_with_index.map { |image, index| [index, image.width, image.height] }, cells.map { |cell| cell.values_at(:index, :width, :height) })
+      assert_operator sheet.width, :<=, 60
+      cells.combination(2) do |one, other|
+        apart = [%i[x width], %i[y height]].any? { |place, size| [one, other].permutation.any? { |low, high| low[place] + low[size] + gap <= high[place] } }
+        assert apart, [one, other].inspect
+      end
+      room = images.sum { |image| (image.width + gap) * (image.height + gap) }
+      assert_operator sheet.width * sheet.height, :<, room * 1.35
+    end
+    # Four squares, and two halves of one, fill their sheet without a hole.
+    squares = [*Array.new(4) { [6, 6] }, [6, 3], [6, 3], [6, 6]].map { |size| Tessel::Image.new(*size, fill: "#ffffff") }
+    sheet, = Retouch::Operations.spritesheet(squares, max_width: 18)
+    assert_equal [18, 12, 1], [sheet.width, sheet.height, sheet.bytes.unpack("N*").uniq.length]
+    [{ max_width: 5 }, { max_width: 0 }, { gap: -1 }].each { |options| assert_raise(ArgumentError) { Retouch::Operations.spritesheet(squares, **options) } }
+  end
+
   test "a folder as output keeps the name of each input" do
     Dir.mktmpdir do |dir|
       %w[one.png two.bmp].each { |name| sample_image.write(File.join(dir, name)) }
