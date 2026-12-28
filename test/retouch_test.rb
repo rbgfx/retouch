@@ -510,6 +510,7 @@ class RetouchTest < Test::Unit::TestCase
       -> { pipeline.blur } => "wrong number of arguments for blur: given 0, expected 1 (options: region:)",
       -> { pipeline.background("red", "blue", "green") } => "wrong number of arguments for background: given 3, expected 1..2 (options: angle:)",
       -> { pipeline.extend(3) } => "wrong number of arguments for extend: given 1, expected 2 (options: color:, gravity:)",
+      -> { pipeline.crop(0, 0, 5, 5) } => 'wrong number of arguments for crop: given 4, expected 1, such as "800x600+20+10" (options: gravity:)',
       -> { pipeline.flip(1) } => "wrong number of arguments for flip: given 1, expected 0",
       -> { pipeline.blur(4, regoin: "1x1") } => "unknown option for blur: regoin: (options: region:)"
     }.each { |call, message| assert_equal(message, assert_raise(ArgumentError, &call).message) }

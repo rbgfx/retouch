@@ -12,6 +12,7 @@ All notable changes to Retouch are recorded here.
 - Edit images inside of a `Ractor`, except for `text` and `badge`. It needs the next version of Tessel.
 - Edit many files with about a quarter less computing time. The processes of `--jobs` and `Retouch.batch(jobs:)` take the next file when they are done with one, instead of ending after each file.
 - Read PGM and PBM images, for example from a scanner, with the next version of Tessel.
+- Show how to write a size when `resize`, `thumbnail`, or `crop` get several numbers.
 
 ## [0.10.0] - 2026-12-28
 

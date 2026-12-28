@@ -7,6 +7,8 @@ module Retouch
       grayscale invert brightness contrast gamma levels normalize threshold saturate hue colorblind sepia tint opacity transparent quantize
       blur sharpen pixelate normalmap spotlight overlay watermark text rect ellipse arrow badge round shadow background
     ].freeze
+    EXAMPLES = { resize: '"800x600"', thumbnail: '"800x600"', crop: '"800x600+20+10"' }.freeze
+    private_constant :EXAMPLES
 
     # Ruby can be started without did_you_mean.
     def self.unknown_operation(name, operations = OPERATIONS)
@@ -65,7 +67,7 @@ module Retouch
       hint = " (options: #{known.map { |option| "#{option}:" }.join(", ")})" if known.any?
       unless args.length.between?(required, most)
         expected = [required, most].uniq.join("..")
-        raise ArgumentError, "wrong number of arguments for #{name}: given #{args.length}, expected #{expected}#{hint}"
+        raise ArgumentError, "wrong number of arguments for #{name}: given #{args.length}, expected #{expected}#{", such as #{EXAMPLES[name]}" if EXAMPLES.key?(name)}#{hint}"
       end
       unknown = parameters.key?(:keyrest) ? [] : options.keys - known
       raise ArgumentError, "unknown option for #{name}: #{unknown.first}:#{hint}" if unknown.any?
