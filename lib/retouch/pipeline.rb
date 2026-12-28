@@ -25,7 +25,6 @@ module Retouch
 
     def to_image
       result = @operations.reduce(@source.dup) do |image, (name, args, options)|
-        args = args.dup
         Operations.apply(image, name, *args, **options)
       end
       result.icc_profile = @source.icc_profile if result.respond_to?(:icc_profile)

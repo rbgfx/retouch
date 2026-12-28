@@ -12,6 +12,8 @@ All notable changes to Retouch are recorded here.
 - Edit images inside of a `Ractor`, except for `text` and `badge`. It needs the next version of Tessel.
 - Edit many files with about a quarter less computing time. The processes of `--jobs` and `Retouch.batch(jobs:)` take the next file when they are done with one, instead of ending after each file.
 - Read PGM and PBM images, for example from a scanner, with the next version of Tessel.
+- Resize to a percentage of one side and a number of pixels of the other, as with `50%x30!`. The width became 400 times too large for an image of 400 pixels.
+- End `retouch help` with status 2 for an unknown operation, like the other usage errors.
 - Show how to write a size when `resize`, `thumbnail`, or `crop` get several numbers.
 
 ## [0.10.0] - 2026-12-28

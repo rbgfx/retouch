@@ -46,8 +46,7 @@ module Retouch
       height_ratio = height.is_a?(Float) ? height : nil
       target_width = width_ratio ? source_width * width_ratio : width
       target_height = height_ratio ? source_height * height_ratio : height
-      return [scaled_dimension(source_width, width_ratio), scaled_dimension(source_height, height_ratio)] if width_ratio && height_ratio
-      return [scaled_dimension(source_width, target_width), scaled_dimension(source_height, target_height)] if mode == :stretch && target_width && target_height
+      return crop_size(source_width, source_height) if width && height && (mode == :stretch || (width_ratio && height_ratio))
 
       scale = if target_width && target_height
                 horizontal = target_width.to_f / source_width

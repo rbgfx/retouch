@@ -93,15 +93,13 @@ module Retouch
           ]
           [score, rect[:x], rect[:y]]
         end.min_by(&:first)
-        raise ArgumentError, "could not pack images within max_width" unless position
-
         _score, x, y = position
         packed = { x:, y:, width: packed_width, height: packed_height }
         placements[index] = { index:, x:, y:, width: image.width, height: image.height }
         free = split_free_rectangles(free, packed)
       end
-      used_width = placements.map { |item| item[:x] + item[:width] }.max || 0
-      height = placements.map { |item| item[:y] + item[:height] }.max || 0
+      used_width = placements.map { |item| item[:x] + item[:width] }.max
+      height = placements.map { |item| item[:y] + item[:height] }.max
       output = Tessel::Image.new(used_width, height, fill: background)
       images.zip(placements).each { |image, item| output.blit(image, item[:x], item[:y]) }
       [output, placements]
@@ -183,8 +181,6 @@ module Retouch
       # ponytail: free-rectangle pruning is O(n²); replace it if large atlases make it slow.
       split.reject.with_index do |rect, index|
         split.each_with_index.any? do |other, other_index|
-          next false if index == other_index
-
           contained = other[:x] <= rect[:x] && other[:y] <= rect[:y] &&
                       other[:x] + other[:width] >= rect[:x] + rect[:width] &&
                       other[:y] + other[:height] >= rect[:y] + rect[:height]

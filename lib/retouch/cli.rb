@@ -443,7 +443,7 @@ module Retouch
 
     def help(operation = nil)
       if operation
-        raise ArgumentError, Pipeline.unknown_operation(operation, OPERATIONS) unless OPERATIONS.include?(operation)
+        return fail_usage(Pipeline.unknown_operation(operation, OPERATIONS)) unless OPERATIONS.include?(operation)
 
         @out.puts("retouch INPUTS #{operation} #{OPERATION_USAGE.fetch(operation, "")} -o OUTPUT")
         return 0
