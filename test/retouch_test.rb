@@ -101,6 +101,10 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal [4, 8, 1, profile], [saved.width, saved.height, saved.orientation, saved.icc_profile]
       stripped = Tessel.read(Retouch.open(path).save(File.join(directory, "stripped.png"), strip: true))
       assert_equal [2, 4, nil], [stripped.width, stripped.height, stripped.icc_profile]
+      [[], %w[--strip]].zip([profile, nil]) do |options, kept|
+        assert_equal 0, Retouch::CLI.run([path, "-o", File.join(directory, "command.png"), "--force", *options], out: StringIO.new)
+        assert_equal [kept], [Tessel.read(File.join(directory, "command.png")).icc_profile]
+      end
     end
   end
 

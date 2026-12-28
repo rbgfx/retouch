@@ -3,6 +3,7 @@
 require_relative "test_helper"
 require "flipbook"
 require "json"
+require "pathname"
 require "stringio"
 require "tmpdir"
 
@@ -106,6 +107,8 @@ class FilesTest < Test::Unit::TestCase
       assert_equal %w[a10.PNG a2.png b.JPEG b.jpg c.ppm d.bmp].sort, Retouch::Batch.files(dir).map { |file| File.basename(file) }.sort
       assert_equal(%w[a2.png a10.PNG], Retouch::Batch.expand([File.join(dir, "a10.PNG"), File.join(dir, "a2.png")]).map { |file| File.basename(file) })
       { "a?.png" => 1, "*.txt" => 1, "{b,c}.*" => 3, "[cd].*" => 2 }.each { |glob, count| assert_equal count, Retouch::Batch.files(File.join(dir, glob)).length, glob }
+      assert_equal %w[5.png 40.png a.png], Retouch::Batch.expand(%w[a.png 40.png 5.png])
+      assert_equal ["a.png"], Retouch::Batch.files(Pathname("a.png"))
       strange = picture(dir, "x[1]*.png")
       assert_equal [strange], Retouch::Batch.files(strange)
     end
@@ -124,6 +127,8 @@ class FilesTest < Test::Unit::TestCase
       fails.call(Retouch::Error, "input file does not exist: #{dir}/c.png", [*paths, File.join(dir, "c.png")])
       fails.call(ArgumentError, "jobs must be positive", jobs: 0)
       fails.call(Retouch::Error, "output template produces duplicate paths", to: File.join(dir, "out", "x.png"))
+      assert_equal [0, "#{dir}/out/a.png\n#{dir}/out/b.png\n", ""], command(*paths, "flip", "-o", to, "--dry-run")
+      assert_false File.exist?(File.join(dir, "out"))
       assert_equal "a transformation block is required", assert_raise(ArgumentError) { Retouch.batch(paths, to:) }.message
       assert_equal "batch block must return a Retouch::Pipeline", assert_raise(TypeError) { Retouch.batch(paths, to:, &:to_image) }.message
 
@@ -166,6 +171,11 @@ class FilesTest < Test::Unit::TestCase
       assert_equal [2, loaders[0], loaders[1], loaders[0]], [loaders.uniq.length, loaders[2], loaders[3], loaders[4]]
       assert_not_include loaders, Process.pid.to_s
 
+      errors = [NotImplementedError, StandardError].map do |error|
+        assert_raise(Retouch::Error) { Retouch::Batch.run(paths, to: File.join(dir, "failed/"), jobs: 2) { raise error, "expected in this test" } }.message
+      end
+      assert_equal ["one or more batch jobs failed"] * 2, errors
+
       # This process loads what the others could not finish.
       main = Process.pid
       images = Retouch::Batch.load_images([1, 2, 3], jobs: 2) { |number| Process.pid == main ? noise(number, 2, number) : exit!(0) }
@@ -187,6 +197,10 @@ class FilesTest < Test::Unit::TestCase
       assert_equal expected.to_image.bytes, Tessel.read(output).bytes
 
       assert_equal [0, "", ""], command(input, "flip", "-o", output, "--force", "--quiet")
+      assert_equal [2, "", "retouch: unknown option: --shiny\nRun 'retouch --help' for usage.\n"], command("--shiny", input, "flip", "-o", output)
+      assert_equal [1, "", "retouch: input file does not exist: photo\n"], command("photo", "flip", "-o", File.join(dir, "x.png"))
+      assert_equal [2, "", "retouch: missing argument: x3\n"], command(input, "perspective", "1", "1", "2", "2", "-o", output)
+      assert_equal 0, command(input, "-o", File.join(dir, "nine.png"), "--level", "9").first
       assert_equal [1, "", "retouch: refusing to overwrite #{output}; use --force\n"], command(input, "flip", "-o", output)
       assert_equal [0, "retouch #{input} flip blur -o #{output}\n", ""], command(input, "flip", "blur", "1", "-o", output, "--dry-run")
       assert_equal [1, "", "retouch: input file does not exist: #{dir}/no.png\n"], command(File.join(dir, "no.png"), "flip", "-o", File.join(dir, "x.png"))

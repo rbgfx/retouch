@@ -116,6 +116,14 @@ class GlyphicIntegrationTest < Test::Unit::TestCase
     assert_operator levels.call(smooth), :>, 2
     assert_equal 2, levels.call(sharp)
     assert_equal smooth.bytes, Retouch::Operations.text(source, "Sg", x: 8, y: 8, size: 24, font:).bytes
+    Dir.mktmpdir do |directory|
+      input, output = %w[in.png out.png].map { |name| File.join(directory, name) }
+      source.write(input)
+      [[[], smooth], [%w[--no-antialias], sharp]].each do |options, expected|
+        assert_equal 0, Retouch::CLI.run([input, "text", "Sg", "--x", "8", "--y", "8", "--size", "24", "--font", font, *options, "-o", output, "--force"], out: StringIO.new)
+        assert_equal expected.bytes, Tessel.read(output).bytes
+      end
+    end
   end
 
   test "the command takes each character from the first font that has it" do
