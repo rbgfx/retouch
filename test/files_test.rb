@@ -170,7 +170,9 @@ class FilesTest < Test::Unit::TestCase
       main = Process.pid
       images = Retouch::Batch.load_images([1, 2, 3], jobs: 2) { |number| Process.pid == main ? noise(number, 2, number) : exit!(0) }
       assert_equal [1, 2, 3], images.map(&:width)
-      Retouch::Batch.load_images([1, 2], jobs: 1) { |number| noise(number, 2).tap { assert_equal main, Process.pid } }
+      seen = []
+      Retouch::Batch.load_images([1, 2], jobs: 1) { |number| noise(number, 2).tap { seen << number } }
+      assert_equal [1, 2], seen
       assert_equal "no input files matched", assert_raise(Retouch::Error) { Retouch::Batch.load_images([]) }.message
     end
   end
@@ -226,6 +228,8 @@ class FilesTest < Test::Unit::TestCase
       assert_equal [0, "#{output}\n", ""], command(*inputs, "montage", "--cols", "2", "--label", "-o", output)
       assert_equal Retouch::Operations.montage(images, cols: 2, labels: %w[0.png 1.png 2.png]).bytes, bytes.call
       assert_equal [1, "", "retouch: refusing to overwrite #{output}; use --force\n"], command(*inputs, "append", "-o", output)
+      assert_equal bytes.call, Retouch.montage(inputs, cols: 2, labels: true).to_image.bytes
+      assert_equal Retouch::Operations.montage(images, labels: ["0.png", 1, 2]).bytes, Retouch.montage([inputs[0], *images.drop(1)], labels: true).to_image.bytes
       assert_equal [0, "retouch #{inputs.join(" ")} append -o #{output}\n", ""], command(*inputs, "append", "-o", output, "--dry-run")
       assert_equal 0, command(*inputs, "append", "--gap", "2", "-o", output, "--force").first
       assert_equal Retouch::Operations.append(images, gap: 2).bytes, bytes.call
