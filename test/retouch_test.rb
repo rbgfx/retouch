@@ -1008,7 +1008,7 @@ class RetouchTest < Test::Unit::TestCase
       _output, error, status = Open3.capture3(*command)
       assert_equal 1, status.exitstatus
       assert_match(/1\.png/, error)
-      reds = Dir[File.join(dir, "out/*.png")].sort.to_h { |path| [File.basename(path, ".png").to_i, Tessel.read(path)[0, 0].first] }
+      reds = Dir[File.join(dir, "out/*.png")].to_h { |path| [File.basename(path, ".png").to_i, Tessel.read(path)[0, 0].first] }
       assert_equal [0, *2..8].to_h { |index| [index, index * 20] }, reds
     end
   end
