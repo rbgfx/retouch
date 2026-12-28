@@ -5,7 +5,14 @@ module Retouch
     module LUT
       # The colors of sepia() in CSS: the share of red, green, and blue in each channel.
       SEPIA = [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]].freeze
-      private_constant :SEPIA
+      # What eyes without one kind of cone see, for light in proportion to its energy, by Machado, Oliveira, and Fernandes (2009).
+      COLORBLIND = {
+        protanopia: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+        deuteranopia: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],
+        tritanopia: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900]
+      }.freeze
+      LIGHT = 16_384
+      private_constant :SEPIA, :COLORBLIND, :LIGHT
 
       module_function
 
@@ -67,6 +74,23 @@ module Retouch
           rebuild(image, image.bytes.unpack("N*").map! { |pixel| (pixel & 0xffffff00) | lut[pixel & 255] })
         else
           raise ArgumentError, "unknown LUT operation: #{operation}"
+        end
+      end
+
+      def colorblind(image, type)
+        a, b, c, d, e, f, g, h, i = COLORBLIND.fetch(type.to_sym) { raise ArgumentError, "unknown kind of color blindness: #{type}; use #{COLORBLIND.keys.join(", ")}" }
+        light = Array.new(256) { |value| LIGHT * (value <= 10 ? value / 3294.6 : (((value / 255.0) + 0.055) / 1.055)**2.4) }
+        channel = Array.new(LIGHT + 1) do |value|
+          share = value.fdiv(LIGHT)
+          (255 * (share <= 0.0031308 ? 12.92 * share : (1.055 * (share**(1 / 2.4))) - 0.055)).round
+        end
+        map_pixels(image) do |red, green, blue|
+          red = light[red]
+          green = light[green]
+          blue = light[blue]
+          (channel[((red * a) + (green * b) + (blue * c)).round.clamp(0, LIGHT)] << 16) |
+            (channel[((red * d) + (green * e) + (blue * f)).round.clamp(0, LIGHT)] << 8) |
+            channel[((red * g) + (green * h) + (blue * i)).round.clamp(0, LIGHT)]
         end
       end
 

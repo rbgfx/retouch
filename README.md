@@ -39,7 +39,7 @@ Retouch.open("screenshot.png")
 
 `Retouch.open` and `overlay` also take a `Tessel::Image`, and objects with a `to_image` method, such as a chart of [Inkplot](https://github.com/rbgfx/inkplot) or a sketch of [Gesso](https://github.com/rbgfx/gesso). `montage` and `append` take them between files.
 
-Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `perspective`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `normalmap`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
+Available operations include `resize`, `thumbnail`, `crop`, `trim`, `pad`, `extend`, `border`, `rotate`, `perspective`, `flip`, `flop`, `grayscale`, `invert`, `brightness`, `contrast`, `gamma`, `levels`, `normalize`, `threshold`, `saturate`, `hue`, `colorblind`, `sepia`, `tint`, `opacity`, `transparent`, `quantize`, `blur`, `sharpen`, `pixelate`, `normalmap`, `spotlight`, `overlay`, `watermark`, `text`, `rect`, `ellipse`, `arrow`, `badge`, `round`, `shadow`, and `background`.
 
 ```ruby
 image = Retouch.open("screen.png")
@@ -94,6 +94,13 @@ Retouch.open("screen.png")
 ```
 
 `brightness` adds a channel value from -255 to 255. `contrast` and `saturate` use 1 as unchanged; `gamma` also uses 1 as unchanged. `hue` turns all colors by an angle in degrees and keeps their lightness, so `hue(120)` makes red things green. `tint` takes `amount: 0..1`, and `opacity` takes a multiplier from 0 to 1. `quantize` accepts 2–256 colors and Tessel's `:none`, `:ordered`, or `:floyd_steinberg` dithering. `blur` and `sharpen` take a Gaussian sigma. `pixelate(size)` averages each size-by-size block.
+
+`colorblind` shows an image as people see it whose eyes lack the cones for green light. Check with it whether a chart or a page tells something by color alone. `:protanopia` and `:tritanopia` stand for red and blue light:
+
+```ruby
+Retouch.open("dashboard.png").colorblind.save("deuteranopia.png")
+Retouch.open("dashboard.png").colorblind(:protanopia).save("protanopia.png")
+```
 
 `normalmap` turns a picture of heights, where white is high and black is low, into a normal map, with which 3D programs such as [Caustics](https://github.com/rbgfx/caustics) make a flat wall look like bricks. `height:` is how many pixels white stands above black, 10 by default, and a negative one turns bumps into dents. `tile: true` is for textures that repeat, whose edges must fit together. Blur a photo a little first, because its noise becomes bumps too:
 
@@ -223,6 +230,7 @@ retouch scan.png threshold --optimize -o text.png
 retouch screen.png crop 320x200+40+20 text "v1.2" --at south-east --size 18 -o crop.png
 retouch blank.png text "A long title" --at center --width 1040 --size 64 -o card.png
 retouch screen.png pixelate 12 --region 240x60+40+120 -o shared.png
+retouch dashboard.png colorblind protanopia -o protanopia.png
 retouch screen.png spotlight 320x48+40+60 --amount 0.5 -o look.png
 retouch window.png round 12 shadow 16 pad 24 --color '#cbd5e1' -o framed.png
 retouch window.png round 12 shadow 16 pad 32 background '#7c3aed' '#06b6d4' --angle 135 -o framed.png

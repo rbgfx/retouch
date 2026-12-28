@@ -820,6 +820,21 @@ class RetouchTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Retouch::Operations.badge(image, 1, 40, 40, size: 7) }
   end
 
+  test "colorblind makes colors similar that people without one kind of cone confuse" do
+    see = lambda do |type, red, green, blue|
+      Retouch::Operations.colorblind(Tessel::Image.new(1, 1, fill: [red, green, blue, 90]), *type)[0, 0]
+    end
+    [nil, :protanopia, "deuteranopia", :tritanopia].each do |type|
+      [0, 1, 7, 100, 254, 255].each { |gray| assert_equal [gray, gray, gray, 90], see.call(type, gray, gray, gray) }
+    end
+    assert_equal [163, 144, 0, 90], see.call(nil, 255, 0, 0)
+    assert_equal [109, 95, 0, 90], see.call(:protanopia, 255, 0, 0)
+    distance = ->(type) { see.call(type, 225, 29, 72).zip(see.call(type, 22, 163, 74)).sum { |one, other| (one - other).abs } }
+    assert_operator distance.call(:deuteranopia), :<, 40
+    assert_operator distance.call(:tritanopia), :>, 300
+    assert_match(/unknown kind of color blindness: red; use protanopia/, assert_raise(ArgumentError) { see.call(:red, 1, 2, 3) }.message)
+  end
+
   test "perspective makes an area with four corners straight" do
     random = Random.new(1)
     noise = Tessel::Image.from_rgba(12, 8, Array.new(96) { (random.rand(1 << 24) << 8) | 255 }.pack("N*"))
@@ -866,7 +881,7 @@ class RetouchTest < Test::Unit::TestCase
 
   test "the command runs every operation for one image" do
     examples = {
-      "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "perspective" => %w[1 1 7 0 8 8 0 7 --size 6x4], "pad" => %w[1 --color #ff0000],
+      "resize" => %w[50%], "thumbnail" => %w[4x], "crop" => %w[3x3+1+1], "rotate" => %w[30], "colorblind" => %w[tritanopia], "perspective" => %w[1 1 7 0 8 8 0 7 --size 6x4], "pad" => %w[1 --color #ff0000],
       "extend" => %w[12 10 --color #0000ff --gravity south-east], "border" => %w[1 #ff0000], "brightness" => %w[10], "contrast" => %w[1.2], "gamma" => %w[1.2],
       "levels" => %w[10 200], "saturate" => %w[1.5], "hue" => %w[-90], "tint" => %w[#ff0000], "opacity" => %w[0.5], "transparent" => %w[#ff0000], "blur" => %w[1],
       "sharpen" => %w[1], "pixelate" => %w[2], "normalmap" => %w[--height 4 --tile], "spotlight" => %w[2x2+1+1 1x1+5+5], "text" => %w[a], "rect" => %w[1 1 4 4 #ff0000 --fill],

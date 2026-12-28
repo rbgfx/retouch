@@ -33,6 +33,7 @@ module Retouch
     def self.threshold: (untyped image, ?Numeric? level) -> untyped
     def self.saturate: (untyped image, Numeric factor) -> untyped
     def self.hue: (untyped image, Numeric degrees) -> untyped
+    def self.colorblind: (untyped image, ?(Symbol | String) type) -> untyped
     def self.sepia: (untyped image, ?amount: Numeric) -> untyped
     def self.tint: (untyped image, String color, ?amount: Numeric) -> untyped
     def self.opacity: (untyped image, Numeric amount) -> untyped
@@ -88,6 +89,7 @@ module Retouch
     def threshold: (?Numeric? level) -> Pipeline
     def saturate: (Numeric factor) -> Pipeline
     def hue: (Numeric degrees) -> Pipeline
+    def colorblind: (?(Symbol | String) type) -> Pipeline
     def sepia: (**untyped options) -> Pipeline
     def tint: (String color, **untyped options) -> Pipeline
     def opacity: (Numeric amount) -> Pipeline

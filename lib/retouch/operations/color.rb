@@ -66,6 +66,9 @@ module Retouch
     end
     private_class_method :best_threshold
 
+    # Shows how people see the image who do not have one kind of cone in their eyes: the one for red, green, or blue.
+    def colorblind(image, type = :deuteranopia) = Kernels::LUT.colorblind(image, type)
+
     def sepia(image, amount: 1.0)
       Kernels::LUT.apply(image, :sepia, amount: Float(amount))
     end

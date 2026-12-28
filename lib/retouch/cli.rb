@@ -9,7 +9,7 @@ module Retouch
   class CLI
     OPERATIONS = %w[
       resize thumbnail crop flip flop rotate perspective pad extend border trim
-      grayscale invert brightness contrast gamma levels normalize threshold saturate hue sepia tint opacity transparent quantize
+      grayscale invert brightness contrast gamma levels normalize threshold saturate hue colorblind sepia tint opacity transparent quantize
       blur sharpen pixelate normalmap spotlight overlay watermark text rect ellipse arrow badge round shadow background
       montage append spritesheet animate diff
     ].freeze
@@ -32,6 +32,7 @@ module Retouch
       "threshold" => "[0..255]",
       "saturate" => "FACTOR",
       "hue" => "DEGREES",
+      "colorblind" => "[protanopia|deuteranopia|tritanopia]",
       "sepia" => "[--amount 0..1]",
       "tint" => "COLOR [--amount 0..1]",
       "opacity" => "0..1",
@@ -200,6 +201,7 @@ module Retouch
                         when "levels" then [[Float(required(tokens, "black")), Float(required(tokens, "white"))], read_options(tokens, gamma: :float)]
                         when "normalize" then [[], read_options(tokens, clip: :float)]
                         when "threshold" then [tokens.first&.match?(/\A\d/) ? [Float(tokens.shift)] : [], {}]
+                        when "colorblind" then [tokens.first&.end_with?("opia") ? [tokens.shift] : [], {}]
                         when "sepia" then [[], read_options(tokens, amount: :float)]
                         when "tint" then [[required(tokens, "color")], read_options(tokens, amount: :float)]
                         when "transparent" then [[required(tokens, "color")], read_options(tokens, fuzz: :integer)]
