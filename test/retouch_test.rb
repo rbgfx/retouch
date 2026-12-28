@@ -1045,8 +1045,9 @@ class RetouchTest < Test::Unit::TestCase
       exif = "Exif\0\0MM\0*".b + [8, 1, 0x112, 3, 1, 6, 0].pack("NnnnNnn")
       File.binwrite(turned, File.binread(upright).sub("\xFF\xD8".b) { "\xFF\xD8\xFF\xE1".b + [exif.bytesize + 2].pack("n") + exif })
 
-      [upright, turned].product(["40x", "x33", "50x20", "50x20^", "50x20!", "9%", "20%", "900x>", "70x>"]).each do |path, geometry|
-        full = Retouch.open(path).thumbnail(geometry).to_image
+      photos = [upright, turned].to_h { |path| [path, Retouch.open(path)] }
+      photos.keys.product(["40x", "x33", "50x20", "50x20^", "50x20!", "9%", "20%", "900x>", "70x>"]).each do |path, geometry|
+        full = photos[path].thumbnail(geometry).to_image
         fast = Retouch.open(path, thumbnail: geometry).to_image
         assert_equal [full.width, full.height], [fast.width, fast.height], "#{path} #{geometry}"
         assert_operator full.bytes.bytes.zip(fast.bytes.bytes).map { |a, b| (a - b).abs }.max, :<=, 6, "#{path} #{geometry}"
@@ -1059,7 +1060,7 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal Retouch.open(turned, thumbnail: "40x").flip.to_image.bytes, Tessel.read(output).bytes
       [upright, turned].product(["40x", "50x20^", "20%"]).each do |path, geometry|
         assert_equal 0, Retouch::CLI.run([path, "resize", geometry, "--gravity", "south", "-o", output, "--force", "--quiet"], out: StringIO.new)
-        full = Retouch.open(path).resize(geometry, gravity: :south).to_image
+        full = photos[path].resize(geometry, gravity: :south).to_image
         small = Tessel.read(output)
         assert_equal [full.width, full.height, full.icc_profile], [small.width, small.height, small.icc_profile]
         assert_operator full.bytes.bytes.zip(small.bytes.bytes).map { |a, b| (a - b).abs }.max, :<=, 6, "#{path} #{geometry}"
