@@ -74,7 +74,7 @@ module Retouch
             yield input, output
             exit! 0
           rescue StandardError => e
-            warn("retouch: #{e.message}")
+            $stderr.write("retouch: #{e.message}\n")
             exit! 1
           end
           if children.length >= worker_count

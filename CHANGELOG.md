@@ -4,6 +4,7 @@ All notable changes to Retouch are recorded here.
 
 ## [Unreleased]
 
+- Print errors of the command also with `RUBYOPT=-W0`, which turns warnings off.
 - Return the main colors of an image and their shares with `palette(colors: 5)` and `retouch info photo.jpg --palette 5`, for example for the colors of a page or a chart.
 
 ## [0.10.0] - 2026-12-28
