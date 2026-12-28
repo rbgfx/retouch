@@ -306,7 +306,7 @@ module Retouch
         outputs = Batch.run(expanded, to: @options[:output], jobs: @options[:jobs], force: @options[:force], dry_run: @options[:dry_run], animations: true) do |input, output|
           convert(input, operations, output)
         end
-        outputs.each { |path| announce(path) } if @options[:dry_run] || !@options[:quiet]
+        outputs.each { |path| announce(path) }
         return 0
       end
 
