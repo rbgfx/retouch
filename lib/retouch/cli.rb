@@ -408,6 +408,8 @@ module Retouch
 
     def info_command
       @args.shift
+      colors = nil
+      OptionParser.new { |parser| parser.on("--palette N", Integer) { |value| colors = value } }.parse!(@args)
       return fail_usage("info expects an input file") if @args.empty?
 
       with_pipes(@args) do |files|
@@ -415,7 +417,10 @@ module Retouch
         next fail_usage("no input files matched") if expanded.empty?
 
         piped = files[@args.index("-") || files.length]
-        images = expanded.map { |path| { path: path == piped ? "-" : path, **Operations.info(ImageIO.read(path)) } }
+        images = expanded.map do |path|
+          image = ImageIO.read(path)
+          { path: path == piped ? "-" : path, **Operations.info(image), **(colors ? { palette: Operations.palette(image, colors:) } : {}) }
+        end
         # One named file gives an object, and everything that can stand for several files gives an array.
         announce(JSON.pretty_generate(several?(files, expanded) ? images : images.first))
       end
@@ -446,7 +451,7 @@ module Retouch
                retouch 'INPUTS/*.png' OPERATION [ARGUMENTS] [OPERATION ...] -o FOLDER/
                retouch INPUT -o OUTPUT                           # writes another format, such as JPEG or ICO
                retouch INPUT OPERATION [ARGUMENTS] -o - | ...    # - is the standard input or output
-               retouch info INPUT [INPUT ...]                    # prints sizes, formats, and numbers of colors as JSON
+               retouch info INPUT [INPUT ...] [--palette N]      # prints sizes, formats, and numbers of colors as JSON
                retouch help OPERATION
                retouch --version
 

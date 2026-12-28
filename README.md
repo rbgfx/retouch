@@ -115,6 +115,13 @@ Retouch.open("scan.png").threshold.save("text.png", optimize: true)
 Retouch.open("scan.png").threshold(150).save("text.png")
 ```
 
+`palette` returns the main colors with their shares, the largest first, for example to match a page or a chart to a photo. Each one is a color of the image, not a mixture. The shares of large images are close estimates:
+
+```ruby
+Retouch.open("photo.jpg").palette(colors: 3)
+# => [{ color: "#88aacc", share: 0.7205 }, { color: "#de345a", share: 0.1609 }, { color: "#f4f1ea", share: 0.1186 }]
+```
+
 `blur` and `pixelate` accept `region:` to change only part of a screenshot. Blurred or pixelated text can sometimes be recovered, so cover real secrets with a filled `rect`:
 
 ```ruby
@@ -226,6 +233,7 @@ retouch recording.gif text "v1.2" --at south-east -o marked.gif
 retouch expected.png actual.png diff -o diff.png
 retouch info screen.png
 retouch info screens/ | jq '.[] | select(.width > 1920) | .path'
+retouch info photo.jpg --palette 5 | jq -r '.palette[].color'
 ```
 
 With a `.gif` or `.apng` output, the operations change every frame of a GIF or APNG file, and the speed stays the same. Other outputs get the first frame. This needs Flipbook 0.6.0 or newer.

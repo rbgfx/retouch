@@ -22,6 +22,46 @@ module Retouch
         alpha: !Kernels::WeightedSum.opaque?(image), metadata: image.metadata.dup }
     end
 
+    # Returns the main colors with their shares of the image, the largest first, without transparent pixels.
+    # Groups of similar colors join until the number is left, and each shows its most common color, not a mixture.
+    def palette(image, colors: 5)
+      colors = Integer(colors)
+      raise ArgumentError, "colors must be between 1 and 32" unless colors.between?(1, 32)
+
+      groups = color_groups(image)
+      total = groups.sum(&:first)
+      while groups.length > colors
+        first, second = groups.combination(2).min_by do |(count, mean), (other, near)|
+          (count * other).fdiv(count + other) * mean.zip(near).sum { |from, to| (from - to)**2 }
+        end
+        count = first[0] + second[0]
+        mean = first[1].zip(second[1]).map { |from, to| ((from * first[0]) + (to * second[0])) / count }
+        groups = (groups - [first, second]) << [count, mean, [first[2], second[2]].max]
+      end
+      groups.sort_by { |count, _, (_, color)| [-count, color] }.map { |count, _, (_, color)| { color: "##{color.pack("C3").unpack1("H*")}", share: count.fdiv(total).round(4) } }
+    end
+
+    # Returns the number of pixels, the mean, and the most common color with its number, for up to 64 similar colors.
+    # Some 40,000 pixels are enough for a photo.
+    def color_groups(image)
+      step = Math.sqrt(image.width * image.height / 40_000.0).ceil
+      pixels = 0.step(image.height - 1, step).flat_map do |y|
+        row = image.bytes.byteslice(y * image.width * 4, image.width * 4).unpack("N*")
+        step == 1 ? row : 0.step(image.width - 1, step).map { |x| row[x] }
+      end
+      pixels = pixels.filter_map { |pixel| pixel | 255 if pixel.anybits?(255) }
+      return [] if pixels.empty?
+
+      indices, = Tessel::Quantize.quantize(Tessel::Image.from_rgba(pixels.length, 1, pixels.pack("N*")), colors: 64)
+      pixels.zip(indices.bytes).group_by(&:last).map do |_, members|
+        list = members.map { |pixel, _| [pixel >> 24, (pixel >> 16) & 255, (pixel >> 8) & 255] }
+        mean = list.transpose.map { |channel| channel.sum.fdiv(list.length) }
+        color, = list.tally.max_by { |entry, count| [count, -entry.zip(mean).sum { |value, middle| (value - middle)**2 }] }
+        [list.length, mean, [list.length, color]]
+      end
+    end
+    private_class_method :color_groups
+
     # The source is the size that the geometry counts from, when the image is already smaller than its file.
     # A block can resize the image in another way, for the size and filter that it gets.
     def resize(image, geometry, filter: :lanczos3, gravity: :center, source: nil)

@@ -22,6 +22,7 @@ module Retouch
 
   module Operations
     def self.info: (untyped image) -> Hash[Symbol, untyped]
+    def self.palette: (untyped image, ?colors: Integer) -> Array[{ color: String, share: Float }]
     def self.grayscale: (untyped image) -> untyped
     def self.invert: (untyped image) -> untyped
     def self.brightness: (untyped image, Numeric amount) -> untyped
@@ -63,6 +64,7 @@ module Retouch
   class Pipeline
     def to_image: -> untyped
     def info: -> Hash[Symbol, untyped]
+    def palette: (?colors: Integer) -> Array[{ color: String, share: Float }]
     def save: (String path, ?level: Integer, ?strip: bool, ?optimize: bool, ?quality: Integer) -> String
     def resize: (String | Geometry geometry, **untyped options) -> Pipeline
     def thumbnail: (String | Geometry geometry, **untyped options) -> Pipeline

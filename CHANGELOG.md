@@ -2,6 +2,10 @@
 
 All notable changes to Retouch are recorded here.
 
+## [Unreleased]
+
+- Return the main colors of an image and their shares with `palette(colors: 5)` and `retouch info photo.jpg --palette 5`, for example for the colors of a page or a chart.
+
 ## [0.10.0] - 2026-12-28
 
 - Print the version with `retouch -v` too, as the other commands of rbgfx do.

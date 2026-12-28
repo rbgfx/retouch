@@ -331,6 +331,31 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "palette returns the main colors of an image, not mixtures" do
+    image = Tessel::Image.new(200, 160, fill: "#f4f1ea")
+    image.fill_rect(0, 0, 200, 40, "#1e3a5f")
+    image.fill_rect(0, 80, 80, 40, "#e07a5f")
+    image.fill_rect(120, 80, 20, 40, "#81b29a")
+    picture = Retouch.open(image)
+    colors = ->(palette) { palette.map { |entry| entry[:color] } }
+    assert_equal [["#f4f1ea", 0.625], ["#1e3a5f", 0.25], ["#e07a5f", 0.1], ["#81b29a", 0.025]], picture.palette.map(&:values)
+    assert_equal %w[#f4f1ea #1e3a5f #e07a5f], colors.call(picture.palette(colors: 3))
+    assert_equal ["#f4f1ea"], colors.call(picture.palette(colors: 1))
+
+    clear = Tessel::Image.new(4, 4)
+    assert_equal [], Retouch.open(clear).palette
+    clear.fill_rect(0, 0, 1, 1, "red")
+    assert_equal [{ color: "#ff0000", share: 1.0 }], Retouch.open(clear).palette
+    assert_raise(ArgumentError) { picture.palette(colors: 0) }
+
+    Dir.mktmpdir do |dir|
+      image.write(File.join(dir, "page.png"))
+      out = StringIO.new
+      assert_equal 0, Retouch::CLI.run(["info", File.join(dir, "page.png"), "--palette", "2"], out:, err: StringIO.new)
+      assert_equal %w[#f4f1ea #1e3a5f], colors.call(JSON.parse(out.string, symbolize_names: true).fetch(:palette))
+    end
+  end
+
   test "CLI names misspelled operations and unusable output formats before processing" do
     Dir.mktmpdir do |dir|
       input = File.join(dir, "input.png")

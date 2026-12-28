@@ -32,6 +32,8 @@ module Retouch
 
     def info = Operations.info(to_image)
 
+    def palette(**options) = Operations.palette(to_image, **options)
+
     def save(path, **options)
       ImageIO.write(to_image, String(path), **options)
     end
