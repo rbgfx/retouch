@@ -1245,6 +1245,19 @@ class RetouchTest < Test::Unit::TestCase
     end
   end
 
+  test "a thumbnail reads a JPEG photo at least twice as large as itself" do
+    omit "needs Tessel 0.6" unless Tessel.respond_to?(:size)
+
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "photo.jpg")
+      pixels = (0...300).flat_map { |y| (0...400).map { |x| [((x * 7) + (y * 3)) % 256, x * y % 256, (x + (y * 5)) % 256, 255] } }
+      Tessel::Image.from_rgba(400, 300, pixels.flatten.pack("C*")).write(path)
+      photo = Tessel.read(path, min_size: [160, 120])
+      assert_equal [200, 150], [photo.width, photo.height]
+      assert_equal Retouch::Operations.thumbnail(photo, "80x80").bytes, Retouch.open(path, thumbnail: "80x80").to_image.bytes
+    end
+  end
+
   test "a thumbnail of a large JPEG photo has the size and nearly the pixels of the full way" do
     omit "needs Tessel 0.6" unless Tessel.respond_to?(:size)
 

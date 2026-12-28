@@ -156,6 +156,7 @@ class NumbersTest < Test::Unit::TestCase
     assert_equal [1_000_000] * 2, size.call("2000000", 5, 5)
     assert_equal [1, 1], size.call("1%", 5, 5)
     assert_equal [1, 1], size.call("1%x1%", 5, 5)
+    assert_equal([[20, 10], [10, 5]], ["50%x", "x25%"].map { |geometry| size.call(geometry, 40, 20) })
     assert_equal [100, 1], size.call("100", 1000, 3)
     assert_equal [1, 100], size.call("x100", 3, 1000)
     # A share of one side and a number for the other one.

@@ -209,7 +209,8 @@ class FilesTest < Test::Unit::TestCase
       assert_match(/cli\.rb:\d+/, err.lines.last)
 
       status, out, = command(input, "resize", "6x", "flip", "blur", "1", "-o", output, "--force", "--verbose")
-      assert_equal [0, %w[resize flip blur], "#{output}\n"], [status, out.lines.first(3).map { |line| line[/\A(\w+) \d+\.\d{3}s$/, 1] }, out.lines.last]
+      assert_equal [0, %w[resize flip blur], "#{output}\n"], [status, out.lines.first(3).map { |line| line[/\A(\w+) \d{1,2}\.\d{3}s$/, 1] }, out.lines.last]
+      assert_equal [0, "", ""], command(input, "flip", "-o", "-", "--dry-run")
       assert_equal Retouch.open(input).resize("6x").flip.blur(1).to_image.bytes, Tessel.read(output).bytes
     end
   end
