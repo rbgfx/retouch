@@ -291,6 +291,26 @@ class ReferenceTest < Test::Unit::TestCase
     end
   end
 
+  test "spritesheets put each image where the shorter side of a free place fits best" do
+    random = Random.new(4)
+    20.times do |round|
+      gap = round % 3
+      sizes = Array.new(7) { [random.rand(1..14), random.rand(1..14)] }
+      width = 20 + gap
+      height = sizes.sum(&:last) + (gap * sizes.length)
+      placed = []
+      expected = Array.new(sizes.length)
+      sizes.each_with_index.sort_by { |(across, down), index| [-across * down, -[across, down].max, index] }.each do |(across, down), index|
+        free = free_places(width, height, placed).select { |left, top, right, bottom| right - left >= across + gap && bottom - top >= down + gap }
+        left, top = free.min_by { |x, y, right, bottom| [right - x - across, bottom - y - down].minmax.then { |short, long| [short, y, x, long] } }
+        placed << [left, top, left + across + gap, top + down + gap]
+        expected[index] = [left, top]
+      end
+      _, cells = Retouch::Operations.spritesheet(sizes.map { |size| Tessel::Image.new(*size) }, max_width: 20, gap:)
+      assert_equal(expected, cells.map { |cell| cell.values_at(:x, :y) }, sizes.inspect)
+    end
+  end
+
   test "trim and transparent compare every channel with the limit" do
     color = [100, 60, 200, 180]
     random = Random.new(2)
@@ -321,6 +341,15 @@ class ReferenceTest < Test::Unit::TestCase
   end
 
   # The color at a point, between the middles of the four pixels around it.
+  # The largest empty rectangles, from every pair of edges.
+  def free_places(width, height, placed)
+    edges = [[0, *placed.map { |place| place[2] }], [0, *placed.map { |place| place[3] }], [width, *placed.map { |place| place[0] }], [height, *placed.map { |place| place[1] }]].map(&:uniq)
+    empty = edges[0].product(*edges.drop(1)).select do |left, top, right, bottom|
+      left < right && top < bottom && placed.none? { |place| place[0] < right && place[2] > left && place[1] < bottom && place[3] > top }
+    end
+    empty.reject { |one| empty.any? { |other| other != one && other[0] <= one[0] && other[1] <= one[1] && other[2] >= one[2] && other[3] >= one[3] } }
+  end
+
   def sample(x, y)
     left = x - 0.5
     top = y - 0.5

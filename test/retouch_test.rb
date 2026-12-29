@@ -793,6 +793,14 @@ class RetouchTest < Test::Unit::TestCase
     $stderr = errors
   end
 
+  test "a picture answers only to the names of operations" do
+    picture = Retouch.from_image(Tessel::Image.new(2, 2))
+    assert_respond_to picture, :blur
+    assert_not_respond_to picture, :blurr
+    assert_raise(NoMethodError) { picture.blurr(2) }
+    assert_raise(NoMethodError) { picture.blur(2) { nil } }
+  end
+
   test "ellipses fill their area with smooth edges" do
     black = Tessel::Image.new(40, 30, fill: "#000000")
     levels = ->(image) { image.bytes.unpack("N*").map { |pixel| pixel >> 24 }.each_slice(40).to_a }
