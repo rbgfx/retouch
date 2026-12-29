@@ -775,9 +775,20 @@ class RetouchTest < Test::Unit::TestCase
     $stderr = StringIO.new
     image = Tessel::Image.new(80, 20)
     Retouch::Operations.text(image, "Tokyo")
+    Retouch::Operations.text(image, "Café – Straße")
     assert_equal "", $stderr.string
     Retouch::Operations.text(image, "売上 2 売")
     assert_match(/\ARetouch has no letter shapes for 売 上; pass a font with these characters\.( Find one with: glyphic fonts --for '売上')?\n\z/, $stderr.string)
+  ensure
+    $stderr = errors
+  end
+
+  test "the warning about missing characters names ten of them" do
+    errors = $stderr
+    $stderr = StringIO.new
+    Retouch::Operations.text(Tessel::Image.new(80, 20), "一二三四五六七八九十百")
+    assert_include $stderr.string, "for 一 二 三 四 五 六 七 八 九 十; pass a font"
+    assert_include $stderr.string, "Find one with: glyphic fonts --for '一二三四五六七八九十'" if Glyphic.respond_to?(:system_fonts)
   ensure
     $stderr = errors
   end

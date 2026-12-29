@@ -34,7 +34,8 @@ class FilesTest < Test::Unit::TestCase
       image = noise(5, 3)
       files = { "PNG" => Tessel::PNG.encode(image) }
       { "a.bmp" => "BMP", "a.jpg" => "JPEG", "a.ppm" => "PPM" }.each { |name, format| files[format] = File.binread(picture(dir, name, image)) }
-      files.update("PBM" => "P1\n2 1\n1 0\n", "PGM" => "P2\n2 1\n255\n0 9\n") if defined?(Tessel::PPM::MAGIC)
+      files = files.to_a
+      files.push(["PBM", "P1\n2 1\n1 0\n"], ["PGM", "P2\n2 1\n255\n0 9\n"], ["PPM", "P3\n1 1\n255\n0 9 1\n"], ["PBM", "P4\n8 1\n\x0F"], ["PGM", "P5\n1 1\n255\n\x0F"]) if defined?(Tessel::PPM::MAGIC)
       files.each do |format, bytes|
         path = File.join(dir, "file")
         File.binwrite(path, bytes)
@@ -42,6 +43,27 @@ class FilesTest < Test::Unit::TestCase
       end
       assert_equal([5, 3, image.bytes], Retouch::ImageIO.read(File.join(dir, "a.ppm")).then { |read| [read.width, read.height, read.bytes] })
       assert_equal "P6", File.binread(Retouch::ImageIO.write(image, File.join(dir, "b.pnm")), 2)
+    end
+  end
+
+  test "a format that cannot be written is named before anything is written" do
+    in_folder do |dir|
+      ["a.webp", "a.TIFF", "a"].each do |name|
+        path = File.join(dir, name)
+        error = assert_raise(Retouch::Error) { Retouch::ImageIO.write(noise(2, 2), path) }
+        named = File.extname(name).empty? ? "(no extension)" : File.extname(name).downcase
+        assert_equal "unsupported output format: #{named} (use .png, .jpg, .ppm, .bmp, or .ico)", error.message
+        assert_path_not_exist path
+      end
+    end
+  end
+
+  test "labels show the names of the files" do
+    in_folder do |dir|
+      inputs = %w[one two].map { |name| picture(dir, "#{name}.png", noise(50, 20)) }
+      expected = Retouch::Operations.montage(inputs.map { |path| Tessel.read(path) }, labels: %w[one.png two.png]).bytes
+      assert_equal expected, Retouch.montage(inputs, labels: true).to_image.bytes
+      assert_not_equal expected, Retouch.montage(inputs.map { |path| Tessel.read(path) }, labels: true).to_image.bytes
     end
   end
 

@@ -43,6 +43,14 @@ class GlyphicIntegrationTest < Test::Unit::TestCase
     assert_operator right.call(:justify), :>=, 57
   end
 
+  test "an aligned line has the same outline as a plain one" do
+    require "glyphic"
+    omit "glyphic >= 0.2.0 is required" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
+
+    draw = ->(**options) { Retouch::Operations.text(Tessel::Image.new(80, 40), "HxM", at: :center, outline: "#ff0000", outline_width: 4, **options).bytes }
+    %i[left center right].each { |align| assert_equal draw.call, draw.call(align:), align.to_s }
+  end
+
   test "text wraps to a width and aligns its lines with its position" do
     require "glyphic"
     omit "glyphic >= 0.2.0 is required" if Gem::Version.new(Glyphic::VERSION) < Gem::Version.new("0.2.0")
