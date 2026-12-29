@@ -213,7 +213,7 @@ class ReferenceTest < Test::Unit::TestCase
   end
 
   test "arrows cover what is within half of their width" do
-    [[4, 5, 25, 17, 3, 12], [25, 17, 4, 5, 1, 8], [-6, 9, 20, 9, 4, 0], [12, -5, 12, 40, 2, 9], [28, 3, 28, 3, 6, 5], [3, 20, 33, 20, 2, 10]].each do |x1, y1, x2, y2, width, head|
+    [[4, 5, 25, 17, 3, 12], [25, 17, 4, 5, 1, 8], [-6, 9, 20, 9, 4, 0], [12, -5, 12, 40, 2, 9], [-4, -30, 20, 18, 3, 6], [26, 50, 2, -9, 2, 7], [28, 3, 28, 3, 6, 5], [3, 20, 33, 20, 2, 10]].each do |x1, y1, x2, y2, width, head|
       angle = Math.atan2(y2 - y1, x2 - x1)
       sides = head.zero? || [x1, y1] == [x2, y2] ? [] : [0.8, -0.8].map { |turn| [x2, y2, x2 + (Math.cos(angle + (turn * Math::PI)) * head), y2 + (Math.sin(angle + (turn * Math::PI)) * head)] }
       image = Retouch::Operations.arrow(Tessel::Image.new(30, 22), x1, y1, x2, y2, "#ffffff", width:, head:)
@@ -230,6 +230,11 @@ class ReferenceTest < Test::Unit::TestCase
         end
       end
     end
+  end
+
+  test "arrows cover an image of one column as they cover a wider one" do
+    draw = ->(width, column) { Retouch::Operations.arrow(Tessel::Image.new(width, 9), column, 1, column, 7, width: 2, head: 3) }
+    assert_equal((0...9).map { |y| draw.call(11, 5)[5, y] }, (0...9).map { |y| draw.call(1, 0)[0, y] })
   end
 
   test "ellipses cover the part of each pixel that is inside" do

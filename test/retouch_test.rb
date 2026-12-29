@@ -470,6 +470,10 @@ class RetouchTest < Test::Unit::TestCase
       assert_equal flat.bytes, Retouch::Operations.normalize(flat).bytes
     end
     [-0.1, 0.5, Float::NAN].each { |clip| assert_raise(ArgumentError) { Retouch::Operations.normalize(image, clip:) } }
+    pair = Tessel::Image.from_rgba(2, 1, [50, 50, 50, 255, 150, 150, 150, 255].pack("C*"))
+    assert_equal [[0, 0, 0, 255], [255, 255, 255, 255]], colors(Retouch::Operations.normalize(pair, clip: 0))
+    clear = Tessel::Image.from_rgba(1, 1, [9, 90, 200, 0].pack("C*"))
+    assert_equal clear.bytes, Retouch::Operations.normalize(clear).bytes
   end
 
   test "threshold separates ink from paper" do
@@ -799,6 +803,16 @@ class RetouchTest < Test::Unit::TestCase
     assert_not_respond_to picture, :blurr
     assert_raise(NoMethodError) { picture.blurr(2) }
     assert_raise(NoMethodError) { picture.blur(2) { nil } }
+  end
+
+  test "a crop after resizing stays inside of the image" do
+    random = Random.new(2)
+    image = Tessel::Image.from_rgba(8, 16, random.bytes(8 * 16 * 4))
+    [image, Retouch::Operations.rotate(image, 90)].each do |source|
+      resize = ->(geometry, **options) { Retouch::Operations.resize(source, geometry, **options).bytes }
+      assert_equal resize.call("4x4^", gravity: :north_west), resize.call("4x4^-5-5")
+      assert_equal resize.call("4x4^", gravity: :south_east), resize.call("4x4^+9+9")
+    end
   end
 
   test "ellipses fill their area with smooth edges" do
