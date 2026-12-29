@@ -2,16 +2,16 @@
 
 All notable changes to Retouch are recorded here.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-30
 
 - Print errors of the command also with `RUBYOPT=-W0`, which turns warnings off.
 - Make a sheet of paper, a whiteboard, or a sign straight that a photo shows from the side, with `perspective` and the four corners.
 - Show an image as people with color blindness see it with `colorblind`, to check a chart or a page.
 - Read a folder whose name has brackets or braces, such as `photos [1]`. Its name was taken for a pattern.
 - Return the main colors of an image and their shares with `palette(colors: 5)` and `retouch info photo.jpg --palette 5`, for example for the colors of a page or a chart.
-- Edit images inside of a `Ractor`, except for `text` and `badge`. It needs the next version of Tessel.
+- Edit images inside of a `Ractor`, except for `text` and `badge`. It needs Tessel 0.7.0 or newer.
 - Edit many files with about a quarter less computing time. The processes of `--jobs` and `Retouch.batch(jobs:)` take the next file when they are done with one, instead of ending after each file.
-- Read PGM and PBM images, for example from a scanner, with the next version of Tessel.
+- Read PGM and PBM images, for example from a scanner, with Tessel 0.7.0 or newer.
 - Resize to a percentage of one side and a number of pixels of the other, as with `50%x30!`. The width became 400 times too large for an image of 400 pixels.
 - End `retouch help` with status 2 for an unknown operation, like the other usage errors.
 - Show how to write a size when `resize`, `thumbnail`, or `crop` get several numbers.
